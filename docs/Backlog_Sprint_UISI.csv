@@ -1,0 +1,55 @@
+[EP-01] -  Fitur Dasar Mahasiswa,[PB-01] - Regristrasi dan Login Mahasiswa ,[UI-01] - Merancang halaman regrestrasi mahasiswa,"Acceptance Criteria:
+Mahasiswa dapat membuat akun.
+Mahasiswa dapat login menggunakan akun terdaftar.
+Sistem menampilkan pesan apabila data tidak valid.
+Password disimpan secara aman.",Referensi : [FR-01] - Sistem dapat menyediakan fitur registrasi mandiri dan login bagi mahasiswa.
+,,[UI-02] Merancang halaman login Mahasiswa,,
+,,[IMP-01] - Implementasi from regitrasi dan login,,
+,,[IMP-02] - Implementasi proses registrasi dan autentikasi,,
+,,[DB-01] - Membuat struktur tabel pengguna,,
+,,"[QA-01] - Menguji regrestrasi, login, dan validasi input",,
+,[PB-02] - Autentikasi dan Hak Akses Pengguna,[UI-03] - Merancang halaman login Superadmin,"Acceptance Criteria:
+Sistem mengenali role Mahasiswa dan Superadmin.
+Mahasiswa hanya dapat mengakses fitur mahasiswa.
+Superadmin dapat mengakses fitur pengelolaan sistem.
+Pengguna yang belum login tidak dapat mengakses halaman terbatas.","Referensi :  [FR-02] - Sistem dapat menyediakan autentikasi dan hak akses berdasarkan dua role, yaitu Mahasiswa dan Superadmin. [NFR-01] - Keamanan"
+,,[UI-04] - Merancang dashboard awal mahasiswa,,
+,,[UI-05] - Merancang dashboard awal Superadmin,,
+,,[IMP-03] - mplementasi autentikasi berdasarkan role,,
+,,[IMP-03] - mplementasi pembatasan hak akses Mahasiswa dan Superadmin,,
+,,[QA-02] - Menguji akses berdasarkan role pengguna,,
+,[PB-03] - Katalog Layanan Akademik ,[UI-06] - Merancang halaman katalog layanan akademik,"Acceptance Criteria: Mahasiswa dapat melihat daftar layanan.
+Sistem menampilkan kategori, deskripsi, persyaratan, dan unit tujuan.
+Mahasiswa dapat melihat detail layanan yang dipilih.","Referensi : [FR-03] - Sistem dapat menampilkan katalog layanan akademik beserta kategori, deskripsi, persyaratan, dan unit tujuan."
+,,[UI-07] - Merancang halaman detail informasi layanan,,
+,,[DB-02] - Membuat struktur database katalog layanan,,
+,,[IMP-04] - Implementasi tampilan katalog layanan,,
+,,[IMP- 05] - Implementasi pengambilan data katalog layanan,,
+,,[INT-01] - Integrasi halaman katalog dengan database,,
+,,[QA-03] - Menguji tampilan dan detail katalog layanan,,
+[EP-02] - Katalog dan Pengajuan Layanan,[PB-04] - Formulir Pengajuan Layanan,[UI-08] - Merancang halaman formulir pengajuan layanan,"Acceptance Criteria : Mahasiswa dapat memilih layanan yang tersedia.
+Mahasiswa dapat mengisi formulir pengajuan.
+Sistem memvalidasi data yang wajib diisi.
+Data pengajuan tersimpan dalam database.",Referensi : [FR-04] - Sistem dapat memfasilitasi mahasiswa untuk mengisi formulir dan mengajukan permohonan layanan secara online.
+,,[UI-09] - Merancang halaman konfirmasi pengajuan,,
+,,[DB-03] - Membuat struktur database permohonan,,
+,,[IMP-06] - Implementasi form pengajuan layanan,,
+,,[IMP-07] - Implementasi penyimpanan data permohonan,,
+,,[QA-04] - Menguji pengisian dan pengiriman formulir,,
+,[PB-05]  - Upload dokumen Persyaratan,[UI-10] - Merancang komponen upload dokumen ,"Acceptance Criteria : Mahasiswa dapat mengunggah dokumen persyaratan.
+Sistem memvalidasi format dan ukuran file.
+Dokumen tersimpan dan terhubung dengan permohonan yang sesuai.
+Dokumen tidak dapat diakses oleh pengguna yang tidak berwenang.",Referensi : [FR-05] - Sistem dapat memfasilitasi mahasiswa untuk mengunggah dokumen persyaratan sesuai jenis layanan. [NRF-01] - Keamanan.
+,,[IMP-08] - Implementasi fitur upload dokumen,,
+,,[IMP-09] - Implementasi penyimpanan dokumen,,
+,,[IMP-10] - Implementasi validasi format dan ukuran file,,
+,,[INT-02] - Integrasi upload dokumen dengan data permohonan,,
+,,[QA-05] - Menguji upload dan validasi dokumen,,
+,[PB-06] - Pembuatan nomor tiket permohonan,[UI-11] - Merancang halaman informasi nomor tiket,"Acceptance Criteria:Sistem menghasilkan nomor tiket setelah pengajuan berhasil.
+Setiap permohonan memiliki nomor tiket berbeda.
+Nomor tiket tersimpan dalam database.
+Nomor tiket ditampilkan kepada mahasiswa.",Referensi : [FR-06] - Sistem dapat menghasilkan nomor tiket unik untuk setiap permohonan yang berhasil diajukan. [NFR-03] - Kualitas Perangkat Lunak
+,,[IMP-11] - Implementasi generator nomor tiket otomatis,,
+,,[IMP-12] - Implementasi penyimpanan nomor tiket pada database,,
+,,[INT-03] - Integrasi nomor tiket dengan proses pengajuan,,
+,,[QA-06] - Menguji keunikan dan pembuatan nomor tiket,,

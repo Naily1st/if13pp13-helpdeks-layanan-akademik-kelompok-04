@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Palet Resmi Logo UISI — Crimson & Warm Charcoal */
+  --color-uisi-950: #6F1210;
+  --color-uisi-900: #991B1B;
+  --color-uisi-800: #C81E1A;
+  --color-uisi-700: #DC2626;
+  --color-uisi-100: #FDE8E8;
+  --color-uisi-50: #FEF4F4;
+
+  --color-charcoal-950: #191615;
+  --color-charcoal-900: #262220;
+  --color-charcoal-800: #3E3A37;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #1c1917;
+    background-color: #f9f8f7;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Layanan Akademik UISI",
+  "description": "Portal Sistem Layanan Akademik Universitas Internasional Semen Indonesia (UISI) — Sprint 1 untuk registrasi dan login mahasiswa, autentikasi berbasis role Mahasiswa dan Superadmin, serta katalog dan detail layanan akademik UISI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
