@@ -13,6 +13,7 @@
     "db:migrate": "tsx server/db/seed.ts",
     "db:seed": "tsx server/db/seed.ts",
     "db:studio": "drizzle-kit studio",
+    "test": "tsx server/__tests__/api.test.ts",
     "test:api": "tsx server/__tests__/api.test.ts",
     "lint": "tsc --noEmit"
   },

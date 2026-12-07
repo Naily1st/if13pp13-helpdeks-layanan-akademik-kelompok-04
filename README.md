@@ -64,9 +64,9 @@ Snapshot implementasi ini mencakup keseluruhan **Epic 1 (`EP-01` / Sprint 1): Fi
    - **Aplikasi Web (Frontend):** http://localhost:3000/
    - **Backend REST API:** http://localhost:3001/api/health
 5. **Perintah tambahan untuk pengujian & inspeksi database:**
-   - Menjalankan pengujian integrasi API otomatis (`[QA-01]`, `[QA-02]`, `[QA-03]`):
+   - Menjalankan pengujian integrasi otomatis Sprint 1 (`[QA-01]`, `[QA-02]`, `[QA-03]`):
      ```bash
-     npm run test:api
+     npm test
      ```
    - Pemeriksaan tipe TypeScript (`tsc --noEmit`):
      ```bash
