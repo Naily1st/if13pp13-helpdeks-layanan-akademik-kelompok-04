@@ -101,3 +101,9 @@ Seluruh data uji menggunakan identitas sintetis sesuai kebijakan etika data pada
 - **`[PB-04]` Formulir Pengajuan Layanan (`FR-04`):** Saat ini tombol *"Ajukan Layanan (Sprint 2)"* pada halaman detail layanan dinonaktifkan sebagai penanda batas iterasi.
 - **`[PB-05]` Upload Dokumen Persyaratan (`FR-05`)** dan **`[PB-06]` Generator Nomor Tiket Permohonan (`FR-06`)**.
 - **Modul Pengelolaan Permohonan & CRUD Katalog pada Dashboard Superadmin (`FR-07` s.d. `FR-10`):** Saat ini tersedia dalam bentuk kerangka navigasi terproteksi pada panel Superadmin.
+
+---
+
+## 7. Desain UI/UX (Figma)
+
+- **Prototipe Antarmuka Sistem Layanan Akademik UISI:** [Buka Desain di Figma](https://www.figma.com/design/hFkko1QJbvGo5Z8KG7GnIe/app-pppl-ui?node-id=1-1287&t=0MFSPpLQuvIYQSUz-1)
