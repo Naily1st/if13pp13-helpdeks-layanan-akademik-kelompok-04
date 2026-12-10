@@ -7,6 +7,7 @@ import { AppDatabase, getDb } from './db/index.ts';
 import { attachCurrentUser } from './middleware/auth.ts';
 import { createAdminRouter } from './routes/admin.ts';
 import { createAuthRouter } from './routes/auth.ts';
+import { createRequestsRouter } from './routes/requests.ts';
 import { createServicesRouter } from './routes/services.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -37,9 +38,10 @@ export function createApp(customDb?: AppDatabase): Express {
     });
   });
 
-  // Rute REST API Sprint 1 (EP-01)
+  // Rute REST API
   app.use('/api/auth', createAuthRouter(db));
   app.use('/api/services', createServicesRouter(db));
+  app.use('/api/requests', createRequestsRouter(db));
   app.use('/api/admin', createAdminRouter(db));
 
   // Handler 404 khusus rute /api/* yang tidak dikenal
