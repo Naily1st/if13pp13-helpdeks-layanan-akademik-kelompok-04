@@ -1,5 +1,15 @@
 import { Router } from 'express';
-import { and, asc, eq, exists, inArray, or, SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  or,
+  SQL,
+  sql,
+} from 'drizzle-orm';
 import { AppDatabase } from '../db/index.ts';
 import {
   serviceCategories,
@@ -10,7 +20,7 @@ import {
 import { requireAuth } from '../middleware/auth.ts';
 import type { KatalogLayanan } from '../../src/types/index.ts';
 
-function escapeSqliteLike(value: string): string {
+function escapePgLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
@@ -18,7 +28,7 @@ function mapServiceRowToDto(row: {
   id: string;
   nama: string;
   deskripsi: string;
-  createdAt: string;
+  createdAt: Date;
   category: { nama: string };
   targetUnit: { nama: string };
   requirements: { deskripsi: string; urutan: number }[];
@@ -32,7 +42,7 @@ function mapServiceRowToDto(row: {
     persyaratan: [...row.requirements]
       .sort((a, b) => a.urutan - b.urutan)
       .map((reqItem) => reqItem.deskripsi),
-    createdAt: row.createdAt,
+    createdAt: row.createdAt.toISOString(),
   };
 }
 
@@ -45,16 +55,13 @@ export function createServicesRouter(db: AppDatabase): Router {
   /**
    * GET /api/services
    * [PB-03] & [IMP-05] Mengambil daftar katalog layanan akademik beserta
-   * relasi kategori, unit tujuan, dan persyaratan langsung melalui query SQL
-   * terparameterisasi pada SQLite (Drizzle ORM).
-   * Mendukung filter query SQL: ?search=, ?kategori=, dan ?unitTujuan=.
+   * relasi kategori, unit tujuan, dan persyaratan langsung melalui kueri SQL
+   * terparameterisasi pada PostgreSQL (Drizzle ORM).
    */
   router.get('/', async (req, res, next) => {
     try {
       const search =
-        typeof req.query.search === 'string'
-          ? req.query.search.trim().toLowerCase()
-          : '';
+        typeof req.query.search === 'string' ? req.query.search.trim() : '';
       const kategori =
         typeof req.query.kategori === 'string' ? req.query.kategori.trim() : '';
       const unitTujuan =
@@ -89,27 +96,23 @@ export function createServicesRouter(db: AppDatabase): Router {
       }
 
       if (search) {
-        const likePattern = `%${escapeSqliteLike(search)}%`;
+        const likePattern = `%${escapePgLike(search)}%`;
         const searchCondition = or(
-          sql<boolean>`lower(${services.nama}) LIKE ${likePattern} ESCAPE '\\'`,
-          sql<boolean>`lower(${services.deskripsi}) LIKE ${likePattern} ESCAPE '\\'`,
+          ilike(services.nama, likePattern),
+          ilike(services.deskripsi, likePattern),
           inArray(
             services.categoryId,
             db
               .select({ id: serviceCategories.id })
               .from(serviceCategories)
-              .where(
-                sql<boolean>`lower(${serviceCategories.nama}) LIKE ${likePattern} ESCAPE '\\'`
-              )
+              .where(ilike(serviceCategories.nama, likePattern))
           ),
           inArray(
             services.targetUnitId,
             db
               .select({ id: targetUnits.id })
               .from(targetUnits)
-              .where(
-                sql<boolean>`lower(${targetUnits.nama}) LIKE ${likePattern} ESCAPE '\\'`
-              )
+              .where(ilike(targetUnits.nama, likePattern))
           ),
           exists(
             db
@@ -118,7 +121,7 @@ export function createServicesRouter(db: AppDatabase): Router {
               .where(
                 and(
                   eq(serviceRequirements.serviceId, services.id),
-                  sql<boolean>`lower(${serviceRequirements.deskripsi}) LIKE ${likePattern} ESCAPE '\\'`
+                  ilike(serviceRequirements.deskripsi, likePattern)
                 )
               )
           )

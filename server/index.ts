@@ -16,8 +16,8 @@ async function startServer() {
   });
 
   const shutdown = () => {
-    server.close(() => {
-      closeDb();
+    server.close(async () => {
+      await closeDb();
       process.exit(0);
     });
   };
@@ -26,8 +26,8 @@ async function startServer() {
   process.on('SIGTERM', shutdown);
 }
 
-startServer().catch((err) => {
+startServer().catch(async (err) => {
   console.error('[API] Gagal menjalankan server backend:', err);
-  closeDb();
+  await closeDb();
   process.exit(1);
 });

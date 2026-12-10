@@ -29,15 +29,12 @@ import type {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NIM_REGEX = /^\d{8,15}$/;
 
-function isSqliteUniqueConstraintError(err: unknown): err is Error & {
-  code?: string;
-} {
+function isPgUniqueConstraintError(
+  err: unknown
+): err is Error & { code?: string; constraint?: string } {
   if (!(err instanceof Error)) return false;
-  const code = (err as { code?: string }).code;
-  return (
-    code === 'SQLITE_CONSTRAINT_UNIQUE' ||
-    /UNIQUE constraint failed/i.test(err.message)
-  );
+  const pgErr = err as { code?: string; constraint?: string };
+  return pgErr.code === '23505';
 }
 
 export function createAuthRouter(
@@ -149,7 +146,7 @@ export function createAuthRouter(
 
       const passwordSalt = generateSalt();
       const passwordHash = await hashPassword(password, passwordSalt);
-      const nowIso = new Date().toISOString();
+      const now = new Date();
 
       const newUserId = generateEntityId('usr-mhs');
       try {
@@ -162,17 +159,17 @@ export function createAuthRouter(
           passwordHash,
           passwordSalt,
           role: 'mahasiswa',
-          createdAt: nowIso,
-          updatedAt: nowIso,
+          createdAt: now,
+          updatedAt: now,
         });
       } catch (insertErr) {
-        if (isSqliteUniqueConstraintError(insertErr)) {
+        if (isPgUniqueConstraintError(insertErr)) {
           const raceFieldErrors: RegisterFieldErrors = {};
-          if (insertErr.message.includes('users.email')) {
+          if (insertErr.constraint === 'users_email_unique') {
             raceFieldErrors.email =
               'Alamat email sudah terdaftar. Gunakan email lain.';
           }
-          if (insertErr.message.includes('users.nim')) {
+          if (insertErr.constraint === 'users_nim_unique') {
             raceFieldErrors.nim = 'NIM sudah terdaftar pada akun lain.';
           }
           res.status(409).json({
@@ -292,10 +289,7 @@ export function createAuthRouter(
       loginLimiter.resetAccount(req, normalizedEmail);
 
       const now = new Date();
-      const nowIso = now.toISOString();
-      const expiresIso = new Date(
-        now.getTime() + SESSION_DURATION_MS
-      ).toISOString();
+      const expiresAt = new Date(now.getTime() + SESSION_DURATION_MS);
 
       // Bersihkan sesi kedaluwarsa milik pengguna ini
       await db
@@ -303,7 +297,7 @@ export function createAuthRouter(
         .where(
           and(
             eq(sessions.userId, foundUser.id),
-            lt(sessions.expiresAt, nowIso)
+            lt(sessions.expiresAt, now)
           )
         );
 
@@ -314,8 +308,8 @@ export function createAuthRouter(
         id: generateEntityId('ses'),
         tokenHash,
         userId: foundUser.id,
-        expiresAt: expiresIso,
-        createdAt: nowIso,
+        expiresAt,
+        createdAt: now,
       });
 
       setSessionCookie(res, rawToken);

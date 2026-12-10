@@ -42,10 +42,10 @@ export function createAdminRouter(db: AppDatabase): Router {
       res.json({
         success: true,
         data: {
-          activeServices,
-          categoriesCount,
-          unitsCount,
-          registeredStudents,
+          activeServices: Number(activeServices),
+          categoriesCount: Number(categoriesCount),
+          unitsCount: Number(unitsCount),
+          registeredStudents: Number(registeredStudents),
         },
       });
     } catch (err) {

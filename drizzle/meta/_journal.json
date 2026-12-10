@@ -1,12 +1,33 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1796503365971,
-      "tag": "0000_lonely_rachel_grey",
+      "version": "7",
+      "when": 1796880491245,
+      "tag": "0000_watery_klaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796881071688,
+      "tag": "0001_loud_black_cat",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796881450952,
+      "tag": "0002_low_union_jack",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796881626012,
+      "tag": "0003_sudden_grandmaster",
       "breakpoints": true
     }
   ]

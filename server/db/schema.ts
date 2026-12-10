@@ -1,31 +1,50 @@
 import { relations } from 'drizzle-orm';
 import {
+  boolean,
   index,
   integer,
-  sqliteTable,
+  pgEnum,
+  pgTable,
+  serial,
   text,
+  timestamp,
   uniqueIndex,
-} from 'drizzle-orm/sqlite-core';
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /**
  * ============================================================================
- * [DB-01] SKEMA TABEL PENGGUNA & SESI AUTENTIKASI (PB-01 & PB-02)
+ * [DB-01] SKEMA TABEL PENGGUNA & SESI AUTENTIKASI — POSTGRESQL (PB-01 & PB-02)
  * ============================================================================
  */
 
-export const users = sqliteTable(
+export const userRoleEnum = pgEnum('user_role', ['mahasiswa', 'superadmin']);
+export const requestStatusEnum = pgEnum('request_status', [
+  'submitted',
+  'in_review',
+  'revision_needed',
+  'approved',
+  'rejected',
+  'completed',
+]);
+
+export const users = pgTable(
   'users',
   {
-    id: text('id').primaryKey(),
-    nama: text('nama').notNull(),
-    nim: text('nim'),
-    prodi: text('prodi'),
-    email: text('email').notNull(),
+    id: varchar('id', { length: 64 }).primaryKey(),
+    nama: varchar('nama', { length: 255 }).notNull(),
+    nim: varchar('nim', { length: 32 }),
+    prodi: varchar('prodi', { length: 120 }),
+    email: varchar('email', { length: 255 }).notNull(),
     passwordHash: text('password_hash').notNull(),
-    passwordSalt: text('password_salt').notNull(),
-    role: text('role', { enum: ['mahasiswa', 'superadmin'] }).notNull(),
-    createdAt: text('created_at').notNull(),
-    updatedAt: text('updated_at').notNull(),
+    passwordSalt: varchar('password_salt', { length: 64 }).notNull(),
+    role: userRoleEnum('role').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('users_email_unique').on(table.email),
@@ -34,16 +53,18 @@ export const users = sqliteTable(
   ]
 );
 
-export const sessions = sqliteTable(
+export const sessions = pgTable(
   'sessions',
   {
-    id: text('id').primaryKey(),
-    tokenHash: text('token_hash').notNull(),
-    userId: text('user_id')
+    id: varchar('id', { length: 64 }).primaryKey(),
+    tokenHash: varchar('token_hash', { length: 128 }).notNull(),
+    userId: varchar('user_id', { length: 64 })
       .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    expiresAt: text('expires_at').notNull(),
-    createdAt: text('created_at').notNull(),
+      .references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('sessions_token_hash_unique').on(table.tokenHash),
@@ -53,17 +74,19 @@ export const sessions = sqliteTable(
 
 /**
  * ============================================================================
- * [DB-02] SKEMA DATABASE KATALOG LAYANAN AKADEMIK TERSTRUKTUR 3NF (PB-03)
+ * [DB-02] SKEMA DATABASE KATALOG LAYANAN AKADEMIK 3NF — POSTGRESQL (PB-03)
  * ============================================================================
  */
 
-export const serviceCategories = sqliteTable(
+export const serviceCategories = pgTable(
   'service_categories',
   {
-    id: text('id').primaryKey(),
-    nama: text('nama').notNull(),
-    slug: text('slug').notNull(),
-    createdAt: text('created_at').notNull(),
+    id: varchar('id', { length: 64 }).primaryKey(),
+    nama: varchar('nama', { length: 120 }).notNull(),
+    slug: varchar('slug', { length: 120 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('service_categories_nama_unique').on(table.nama),
@@ -71,13 +94,15 @@ export const serviceCategories = sqliteTable(
   ]
 );
 
-export const targetUnits = sqliteTable(
+export const targetUnits = pgTable(
   'target_units',
   {
-    id: text('id').primaryKey(),
-    nama: text('nama').notNull(),
-    kode: text('kode').notNull(),
-    createdAt: text('created_at').notNull(),
+    id: varchar('id', { length: 64 }).primaryKey(),
+    nama: varchar('nama', { length: 150 }).notNull(),
+    kode: varchar('kode', { length: 40 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('target_units_nama_unique').on(table.nama),
@@ -85,21 +110,31 @@ export const targetUnits = sqliteTable(
   ]
 );
 
-export const services = sqliteTable(
+export const services = pgTable(
   'services',
   {
-    id: text('id').primaryKey(),
-    nama: text('nama').notNull(),
-    categoryId: text('category_id')
+    id: varchar('id', { length: 100 }).primaryKey(),
+    nama: varchar('nama', { length: 200 }).notNull(),
+    categoryId: varchar('category_id', { length: 64 })
       .notNull()
-      .references(() => serviceCategories.id, { onDelete: 'restrict' }),
-    targetUnitId: text('target_unit_id')
+      .references(() => serviceCategories.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    targetUnitId: varchar('target_unit_id', { length: 64 })
       .notNull()
-      .references(() => targetUnits.id, { onDelete: 'restrict' }),
+      .references(() => targetUnits.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
     deskripsi: text('deskripsi').notNull(),
-    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-    createdAt: text('created_at').notNull(),
-    updatedAt: text('updated_at').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     index('services_category_id_idx').on(table.categoryId),
@@ -108,17 +143,132 @@ export const services = sqliteTable(
   ]
 );
 
-export const serviceRequirements = sqliteTable(
+export const serviceRequirements = pgTable(
   'service_requirements',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    serviceId: text('service_id')
+    id: serial('id').primaryKey(),
+    serviceId: varchar('service_id', { length: 100 })
       .notNull()
-      .references(() => services.id, { onDelete: 'cascade' }),
+      .references(() => services.id, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
     deskripsi: text('deskripsi').notNull(),
     urutan: integer('urutan').notNull(),
   },
   (table) => [index('service_requirements_service_id_idx').on(table.serviceId)]
+);
+
+/**
+ * ============================================================================
+ * [DB-03] SKEMA DATABASE PERMOHONAN LAYANAN & RIWAYAT STATUS (PB-04 / EP-02)
+ * ============================================================================
+ */
+
+export const serviceRequests = pgTable(
+  'service_requests',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    ticketNumber: varchar('ticket_number', { length: 32 }).notNull(),
+    userId: varchar('user_id', { length: 64 })
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    serviceId: varchar('service_id', { length: 100 })
+      .notNull()
+      .references(() => services.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    status: requestStatusEnum('status').notNull().default('submitted'),
+    keperluan: text('keperluan').notNull(),
+    semester: varchar('semester', { length: 50 }).notNull(),
+    noHp: varchar('no_hp', { length: 30 }).notNull(),
+    catatanTambahan: text('catatan_tambahan'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('service_requests_ticket_number_unique').on(table.ticketNumber),
+    index('service_requests_user_id_idx').on(table.userId),
+    index('service_requests_service_id_idx').on(table.serviceId),
+    index('service_requests_status_idx').on(table.status),
+    index('service_requests_created_at_idx').on(table.createdAt),
+  ]
+);
+
+/**
+ * [PB-06] Tabel sequence per tahun untuk menjamin nomor tiket unik & berurutan
+ * secara atomik pada transaksi PostgreSQL (NFR-03).
+ */
+export const ticketSequences = pgTable('ticket_sequences', {
+  year: integer('year').primaryKey(),
+  lastNumber: integer('last_number').notNull().default(0),
+});
+
+export const requestStatusLogs = pgTable(
+  'request_status_logs',
+  {
+    id: serial('id').primaryKey(),
+    requestId: varchar('request_id', { length: 64 })
+      .notNull()
+      .references(() => serviceRequests.id, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    changedByUserId: varchar('changed_by_user_id', { length: 64 })
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    status: requestStatusEnum('status').notNull(),
+    catatan: text('catatan'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('request_status_logs_request_id_idx').on(table.requestId)]
+);
+
+/**
+ * ============================================================================
+ * [PB-05] SKEMA DOKUMEN PERSYARATAN PERMOHONAN (FR-05 & NFR-01)
+ * ============================================================================
+ */
+
+export const requestDocuments = pgTable(
+  'request_documents',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    requestId: varchar('request_id', { length: 64 })
+      .notNull()
+      .references(() => serviceRequests.id, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    requirementLabel: varchar('requirement_label', { length: 255 }).notNull(),
+    originalName: varchar('original_name', { length: 255 }).notNull(),
+    storedName: varchar('stored_name', { length: 255 }).notNull(),
+    mimeType: varchar('mime_type', { length: 100 }).notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    uploadedByUserId: varchar('uploaded_by_user_id', { length: 64 })
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('request_documents_request_id_idx').on(table.requestId)]
 );
 
 /**
@@ -129,6 +279,9 @@ export const serviceRequirements = sqliteTable(
 
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
+  serviceRequests: many(serviceRequests),
+  statusChanges: many(requestStatusLogs),
+  uploadedDocuments: many(requestDocuments),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -159,7 +312,52 @@ export const servicesRelations = relations(services, ({ one, many }) => ({
     references: [targetUnits.id],
   }),
   requirements: many(serviceRequirements),
+  requests: many(serviceRequests),
 }));
+
+export const serviceRequestsRelations = relations(
+  serviceRequests,
+  ({ one, many }) => ({
+    user: one(users, {
+      fields: [serviceRequests.userId],
+      references: [users.id],
+    }),
+    service: one(services, {
+      fields: [serviceRequests.serviceId],
+      references: [services.id],
+    }),
+    statusLogs: many(requestStatusLogs),
+    documents: many(requestDocuments),
+  })
+);
+
+export const requestDocumentsRelations = relations(
+  requestDocuments,
+  ({ one }) => ({
+    request: one(serviceRequests, {
+      fields: [requestDocuments.requestId],
+      references: [serviceRequests.id],
+    }),
+    uploadedBy: one(users, {
+      fields: [requestDocuments.uploadedByUserId],
+      references: [users.id],
+    }),
+  })
+);
+
+export const requestStatusLogsRelations = relations(
+  requestStatusLogs,
+  ({ one }) => ({
+    request: one(serviceRequests, {
+      fields: [requestStatusLogs.requestId],
+      references: [serviceRequests.id],
+    }),
+    changedBy: one(users, {
+      fields: [requestStatusLogs.changedByUserId],
+      references: [users.id],
+    }),
+  })
+);
 
 export const serviceRequirementsRelations = relations(
   serviceRequirements,
@@ -175,3 +373,6 @@ export type DbUser = typeof users.$inferSelect;
 export type NewDbUser = typeof users.$inferInsert;
 export type DbSession = typeof sessions.$inferSelect;
 export type DbService = typeof services.$inferSelect;
+export type DbServiceRequest = typeof serviceRequests.$inferSelect;
+export type DbRequestStatusLog = typeof requestStatusLogs.$inferSelect;
+export type DbRequestDocument = typeof requestDocuments.$inferSelect;
