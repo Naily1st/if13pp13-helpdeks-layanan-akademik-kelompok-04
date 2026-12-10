@@ -7,7 +7,10 @@ import { RegisterPage } from './pages/RegisterPage';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { MahasiswaDashboard } from './pages/MahasiswaDashboard';
 import { MahasiswaCatalogPage } from './pages/MahasiswaCatalogPage';
+import { MahasiswaRequestsPage } from './pages/MahasiswaRequestsPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
+import { ServiceRequestFormPage } from './pages/ServiceRequestFormPage';
+import { RequestConfirmationPage } from './pages/RequestConfirmationPage';
 import { UserRole } from './types';
 
 function getHomeRouteForRole(role: UserRole): string {
@@ -149,6 +152,30 @@ export default function App() {
             element={
               <ProtectedRoleRoute allowedRole="mahasiswa">
                 <ServiceDetailPage />
+              </ProtectedRoleRoute>
+            }
+          />
+          <Route
+            path="/mahasiswa/layanan/:id/ajukan"
+            element={
+              <ProtectedRoleRoute allowedRole="mahasiswa">
+                <ServiceRequestFormPage />
+              </ProtectedRoleRoute>
+            }
+          />
+          <Route
+            path="/mahasiswa/permohonan"
+            element={
+              <ProtectedRoleRoute allowedRole="mahasiswa">
+                <MahasiswaRequestsPage />
+              </ProtectedRoleRoute>
+            }
+          />
+          <Route
+            path="/mahasiswa/permohonan/:id"
+            element={
+              <ProtectedRoleRoute allowedRole="mahasiswa">
+                <RequestConfirmationPage />
               </ProtectedRoleRoute>
             }
           />

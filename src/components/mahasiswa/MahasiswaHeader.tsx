@@ -12,6 +12,7 @@ export function MahasiswaHeader() {
   const isCatalogActive =
     location.pathname === '/mahasiswa/katalog' ||
     location.pathname.startsWith('/mahasiswa/layanan/');
+  const isRequestsActive = location.pathname.startsWith('/mahasiswa/permohonan');
 
   const handleLogout = async () => {
     await logout();
@@ -70,6 +71,23 @@ export function MahasiswaHeader() {
               />
             )}
           </Link>
+
+          <Link
+            to="/mahasiswa/permohonan"
+            className={`relative py-5 text-sm transition-colors whitespace-nowrap shrink-0 ${
+              isRequestsActive
+                ? 'font-semibold text-uisi-800'
+                : 'font-medium text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            Permohonan Saya
+            {isRequestsActive && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-uisi-800"
+              />
+            )}
+          </Link>
         </nav>
 
         {/* Zona 3: Identitas Singkat & Tombol Keluar */}
@@ -119,6 +137,16 @@ export function MahasiswaHeader() {
           }`}
         >
           Katalog Layanan
+        </Link>
+        <Link
+          to="/mahasiswa/permohonan"
+          className={`flex-1 py-3 text-center text-sm whitespace-nowrap ${
+            isRequestsActive
+              ? 'border-b-2 border-uisi-800 font-semibold text-uisi-800'
+              : 'font-medium text-stone-600'
+          }`}
+        >
+          Permohonan
         </Link>
       </nav>
     </header>

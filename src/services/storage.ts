@@ -1,7 +1,12 @@
 import {
   AdminSummary,
+  CreateRequestFieldErrors,
+  CreateServiceRequestPayload,
   KatalogLayanan,
+  RegisterFieldErrors,
   RegisterPayload,
+  RequestDocumentDto,
+  ServiceRequestDto,
   ServiceResult,
   SessionUser,
   UserRole,
@@ -22,10 +27,10 @@ const LEGACY_LOCAL_STORAGE_KEYS = [
   'uisi_sla_sprint1_services_v3',
 ] as const;
 
-async function requestApi<T>(
+async function requestApi<T, E = RegisterFieldErrors>(
   endpoint: string,
   options: RequestInit = {}
-): Promise<{ status: number; body: ServiceResult<T> }> {
+): Promise<{ status: number; body: ServiceResult<T, E> }> {
   try {
     const response = await fetch(endpoint, {
       ...options,
@@ -37,7 +42,7 @@ async function requestApi<T>(
     });
 
     const parsed = (await response.json().catch(() => null)) as
-      | ServiceResult<T>
+      | ServiceResult<T, E>
       | null;
 
     if (!parsed || typeof parsed.success !== 'boolean') {
@@ -180,4 +185,109 @@ export async function getAdminSummary(): Promise<ServiceResult<AdminSummary>> {
     method: 'GET',
   });
   return body;
+}
+
+/* ============================================================================
+ * [PB-04]: PENGAJUAN PERMOHONAN LAYANAN AKADEMIK ([IMP-06] & [IMP-07])
+ * ========================================================================== */
+
+export async function createServiceRequest(
+  payload: CreateServiceRequestPayload
+): Promise<ServiceResult<ServiceRequestDto, CreateRequestFieldErrors>> {
+  const { body } = await requestApi<
+    ServiceRequestDto,
+    CreateRequestFieldErrors
+  >('/api/requests', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return body;
+}
+
+export async function getMyRequests(): Promise<ServiceRequestDto[]> {
+  const { body } = await requestApi<ServiceRequestDto[]>('/api/requests/my', {
+    method: 'GET',
+  });
+  if (!body.success || !Array.isArray(body.data)) {
+    return [];
+  }
+  return body.data;
+}
+
+export async function getRequestById(
+  id: string
+): Promise<ServiceResult<ServiceRequestDto>> {
+  const encodedId = encodeURIComponent(id);
+  const { body } = await requestApi<ServiceRequestDto>(
+    `/api/requests/${encodedId}`,
+    {
+      method: 'GET',
+    }
+  );
+  return body;
+}
+
+/* ============================================================================
+ * [PB-05]: UPLOAD & PENGELOLAAN DOKUMEN PERSYARATAN ([IMP-08] & [INT-02])
+ * ========================================================================== */
+
+export async function uploadRequestDocument(
+  requestId: string,
+  file: File,
+  requirementLabel: string
+): Promise<ServiceResult<RequestDocumentDto>> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('requirementLabel', requirementLabel);
+
+  try {
+    const response = await fetch(
+      `/api/requests/${encodeURIComponent(requestId)}/documents`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      }
+    );
+
+    const parsed = (await response.json().catch(() => null)) as
+      | ServiceResult<RequestDocumentDto>
+      | null;
+
+    if (!parsed || typeof parsed.success !== 'boolean') {
+      return {
+        success: false,
+        error: `Gagal mengunggah dokumen (HTTP ${response.status}).`,
+      };
+    }
+
+    return parsed;
+  } catch {
+    return {
+      success: false,
+      error: 'Tidak dapat terhubung ke server saat mengunggah dokumen.',
+    };
+  }
+}
+
+export async function deleteRequestDocument(
+  requestId: string,
+  docId: string
+): Promise<ServiceResult> {
+  const { body } = await requestApi<void>(
+    `/api/requests/${encodeURIComponent(requestId)}/documents/${encodeURIComponent(docId)}`,
+    {
+      method: 'DELETE',
+    }
+  );
+  return body;
+}
+
+export function getDocumentDownloadUrl(
+  requestId: string,
+  docId: string,
+  forceDownload = false
+): string {
+  const base = `/api/requests/${encodeURIComponent(requestId)}/documents/${encodeURIComponent(docId)}/download`;
+  return forceDownload ? `${base}?download=1` : base;
 }
