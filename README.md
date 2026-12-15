@@ -73,3 +73,6 @@ Sistem ini mengintegrasikan antarmuka **React + TypeScript** dengan **Backend RE
 | :--- | :--- | :--- | :--- | :--- |
 | **Mahasiswa** | `/login` | `budi@student.uisi.ac.id` | `mahasiswa123` | Budi Santoso · NIM `3012310001` · Informatika |
 | **Superadmin** | `/admin/login` | `admin@uisi.ac.id` | `admin123` | Superadmin Akademik UISI |
+
+## 5. Desain UI/UX(Figma)
+- **Prototipe Pengajuan layanan Akademik Uisi:**[buka link](https://www.figma.com/design/jfK8iTpq4SS8H386AvhIHx/UISI_Sprint2_UI_Prototype?node-id=1-1&p=f&t=UxfeXixADwvnUvkQ-0)
