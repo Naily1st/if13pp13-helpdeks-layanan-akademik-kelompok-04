@@ -273,6 +273,40 @@ export const requestDocuments = pgTable(
 
 /**
  * ============================================================================
+ * [PB-10] SKEMA DOKUMEN HASIL LAYANAN TERBITAN SUPERADMIN (FR-10 & NFR-01)
+ * ============================================================================
+ */
+
+export const requestResultDocuments = pgTable(
+  'request_result_documents',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    requestId: varchar('request_id', { length: 64 })
+      .notNull()
+      .references(() => serviceRequests.id, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    title: varchar('title', { length: 255 }).notNull(),
+    originalName: varchar('original_name', { length: 255 }).notNull(),
+    storedName: varchar('stored_name', { length: 255 }).notNull(),
+    mimeType: varchar('mime_type', { length: 100 }).notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    uploadedByUserId: varchar('uploaded_by_user_id', { length: 64 })
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('request_result_documents_request_id_idx').on(table.requestId)]
+);
+
+/**
+ * ============================================================================
  * RELASI ORM (DRIZZLE RELATIONS)
  * ============================================================================
  */
@@ -282,6 +316,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   serviceRequests: many(serviceRequests),
   statusChanges: many(requestStatusLogs),
   uploadedDocuments: many(requestDocuments),
+  issuedResultDocuments: many(requestResultDocuments),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -328,6 +363,21 @@ export const serviceRequestsRelations = relations(
     }),
     statusLogs: many(requestStatusLogs),
     documents: many(requestDocuments),
+    resultDocuments: many(requestResultDocuments),
+  })
+);
+
+export const requestResultDocumentsRelations = relations(
+  requestResultDocuments,
+  ({ one }) => ({
+    request: one(serviceRequests, {
+      fields: [requestResultDocuments.requestId],
+      references: [serviceRequests.id],
+    }),
+    uploadedBy: one(users, {
+      fields: [requestResultDocuments.uploadedByUserId],
+      references: [users.id],
+    }),
   })
 );
 
@@ -376,3 +426,4 @@ export type DbService = typeof services.$inferSelect;
 export type DbServiceRequest = typeof serviceRequests.$inferSelect;
 export type DbRequestStatusLog = typeof requestStatusLogs.$inferSelect;
 export type DbRequestDocument = typeof requestDocuments.$inferSelect;
+export type DbRequestResultDocument = typeof requestResultDocuments.$inferSelect;
