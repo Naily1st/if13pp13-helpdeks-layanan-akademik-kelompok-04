@@ -71,14 +71,15 @@ export function sanitizeOriginalFilename(rawName: string): string {
   return trimmed.length > 0 ? trimmed.slice(0, 200) : 'dokumen';
 }
 
-export function resolveRequestDocumentPath(
+export function resolveStoredFilePath(
+  bucket: 'requests' | 'results',
   requestId: string,
   storedName: string
 ): string {
   const root = getUploadsRoot();
   const safeRequestId = path.basename(requestId);
   const safeStoredName = path.basename(storedName);
-  const resolved = path.resolve(root, 'requests', safeRequestId, safeStoredName);
+  const resolved = path.resolve(root, bucket, safeRequestId, safeStoredName);
 
   if (!resolved.startsWith(path.resolve(root) + path.sep)) {
     throw new Error('Invalid document storage path.');
@@ -87,14 +88,29 @@ export function resolveRequestDocumentPath(
   return resolved;
 }
 
-export async function saveRequestDocumentFile(
+export function resolveRequestDocumentPath(
+  requestId: string,
+  storedName: string
+): string {
+  return resolveStoredFilePath('requests', requestId, storedName);
+}
+
+export function resolveRequestResultPath(
+  requestId: string,
+  storedName: string
+): string {
+  return resolveStoredFilePath('results', requestId, storedName);
+}
+
+export async function saveStoredFile(
+  bucket: 'requests' | 'results',
   requestId: string,
   docId: string,
   extension: string,
   buffer: Buffer
 ): Promise<{ storedName: string; fullPath: string }> {
   const storedName = `${path.basename(docId)}.${extension}`;
-  const fullPath = resolveRequestDocumentPath(requestId, storedName);
+  const fullPath = resolveStoredFilePath(bucket, requestId, storedName);
 
   await fs.mkdir(path.dirname(fullPath), { recursive: true });
   await fs.writeFile(fullPath, buffer);
@@ -102,14 +118,47 @@ export async function saveRequestDocumentFile(
   return { storedName, fullPath };
 }
 
-export async function deleteRequestDocumentFile(
+export async function saveRequestDocumentFile(
+  requestId: string,
+  docId: string,
+  extension: string,
+  buffer: Buffer
+): Promise<{ storedName: string; fullPath: string }> {
+  return saveStoredFile('requests', requestId, docId, extension, buffer);
+}
+
+export async function saveRequestResultFile(
+  requestId: string,
+  docId: string,
+  extension: string,
+  buffer: Buffer
+): Promise<{ storedName: string; fullPath: string }> {
+  return saveStoredFile('results', requestId, docId, extension, buffer);
+}
+
+export async function deleteStoredFile(
+  bucket: 'requests' | 'results',
   requestId: string,
   storedName: string
 ): Promise<void> {
   try {
-    const fullPath = resolveRequestDocumentPath(requestId, storedName);
+    const fullPath = resolveStoredFilePath(bucket, requestId, storedName);
     await fs.unlink(fullPath);
   } catch {
     // Abaikan jika file sudah tidak ada di disk
   }
+}
+
+export async function deleteRequestDocumentFile(
+  requestId: string,
+  storedName: string
+): Promise<void> {
+  return deleteStoredFile('requests', requestId, storedName);
+}
+
+export async function deleteRequestResultFile(
+  requestId: string,
+  storedName: string
+): Promise<void> {
+  return deleteStoredFile('results', requestId, storedName);
 }

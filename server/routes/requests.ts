@@ -5,6 +5,7 @@ import multer from 'multer';
 import { AppDatabase } from '../db/index.ts';
 import {
   requestDocuments,
+  requestResultDocuments,
   requestStatusLogs,
   serviceRequests,
   serviceRequirements,
@@ -18,16 +19,18 @@ import {
   detectMimeFromBuffer,
   MAX_DOCUMENT_SIZE_BYTES,
   resolveRequestDocumentPath,
+  resolveRequestResultPath,
   sanitizeOriginalFilename,
   saveRequestDocumentFile,
 } from '../utils/fileStorage.ts';
+import {
+  mapDocumentRowToDto,
+  mapRequestRowToDto,
+} from '../utils/requestMapper.ts';
 import { generateUniqueTicketNumber } from '../utils/ticketGenerator.ts';
 import type {
   CreateRequestFieldErrors,
   CreateServiceRequestPayload,
-  RequestDocumentDto,
-  RequestStatus,
-  ServiceRequestDto,
 } from '../../src/types/index.ts';
 
 const PHONE_REGEX = /^(\+62|62|0)8\d{7,12}$/;
@@ -68,114 +71,6 @@ function handleSingleFileUpload(
 
     next(err);
   });
-}
-
-function mapDocumentRowToDto(row: {
-  id: string;
-  requestId: string;
-  requirementLabel: string;
-  originalName: string;
-  mimeType: string;
-  sizeBytes: number;
-  createdAt: Date;
-}): RequestDocumentDto {
-  return {
-    id: row.id,
-    requestId: row.requestId,
-    requirementLabel: row.requirementLabel,
-    originalName: row.originalName,
-    mimeType: row.mimeType,
-    sizeBytes: row.sizeBytes,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
-
-function mapRequestRowToDto(row: {
-  id: string;
-  ticketNumber: string;
-  serviceId: string;
-  status: RequestStatus;
-  keperluan: string;
-  semester: string;
-  noHp: string;
-  catatanTambahan: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  user: {
-    id: string;
-    nama: string;
-    nim: string | null;
-    prodi: string | null;
-    email: string;
-  };
-  service: {
-    nama: string;
-    category: { nama: string };
-    targetUnit: { nama: string };
-    requirements?: Array<{ deskripsi: string; urutan: number }>;
-  };
-  documents?: Array<{
-    id: string;
-    requestId: string;
-    requirementLabel: string;
-    originalName: string;
-    mimeType: string;
-    sizeBytes: number;
-    createdAt: Date;
-  }>;
-  statusLogs?: Array<{
-    id: number;
-    status: RequestStatus;
-    catatan: string | null;
-    createdAt: Date;
-    changedBy: { nama: string };
-  }>;
-}): ServiceRequestDto {
-  return {
-    id: row.id,
-    ticketNumber: row.ticketNumber,
-    serviceId: row.serviceId,
-    serviceNama: row.service.nama,
-    serviceKategori: row.service.category.nama,
-    unitTujuan: row.service.targetUnit.nama,
-    ...(row.service.requirements
-      ? {
-          servicePersyaratan: [...row.service.requirements]
-            .sort((a, b) => a.urutan - b.urutan)
-            .map((r) => r.deskripsi),
-        }
-      : {}),
-    pemohon: {
-      id: row.user.id,
-      nama: row.user.nama,
-      ...(row.user.nim ? { nim: row.user.nim } : {}),
-      ...(row.user.prodi ? { prodi: row.user.prodi } : {}),
-      email: row.user.email,
-    },
-    status: row.status,
-    keperluan: row.keperluan,
-    semester: row.semester,
-    noHp: row.noHp,
-    catatanTambahan: row.catatanTambahan,
-    ...(row.documents
-      ? {
-          documents: row.documents.map(mapDocumentRowToDto),
-        }
-      : {}),
-    ...(row.statusLogs
-      ? {
-          statusLogs: row.statusLogs.map((log) => ({
-            id: log.id,
-            status: log.status,
-            catatan: log.catatan,
-            changedByNama: log.changedBy.nama,
-            createdAt: log.createdAt.toISOString(),
-          })),
-        }
-      : {}),
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
 }
 
 export function createRequestsRouter(db: AppDatabase): Router {
@@ -294,6 +189,9 @@ export function createRequestsRouter(db: AppDatabase): Router {
           documents: {
             orderBy: [asc(requestDocuments.createdAt)],
           },
+          resultDocuments: {
+            orderBy: [asc(requestResultDocuments.createdAt)],
+          },
           statusLogs: {
             orderBy: [asc(requestStatusLogs.createdAt)],
             with: {
@@ -339,6 +237,9 @@ export function createRequestsRouter(db: AppDatabase): Router {
           },
           documents: {
             orderBy: [asc(requestDocuments.createdAt)],
+          },
+          resultDocuments: {
+            orderBy: [asc(requestResultDocuments.createdAt)],
           },
         },
       });
@@ -386,6 +287,9 @@ export function createRequestsRouter(db: AppDatabase): Router {
           documents: {
             orderBy: [asc(requestDocuments.createdAt)],
           },
+          resultDocuments: {
+            orderBy: [asc(requestResultDocuments.createdAt)],
+          },
           statusLogs: {
             orderBy: [asc(requestStatusLogs.createdAt)],
             with: {
@@ -421,6 +325,111 @@ export function createRequestsRouter(db: AppDatabase): Router {
       next(err);
     }
   });
+
+  /**
+   * POST /api/requests/:id/resubmit
+   * [PB-09] Mahasiswa mengirim ulang permohonan setelah melakukan perbaikan dokumen.
+   */
+  router.post(
+    '/:id/resubmit',
+    requireRole('mahasiswa'),
+    async (req, res, next) => {
+      try {
+        const requestId = req.params.id?.trim();
+        const catatan =
+          typeof req.body?.catatan === 'string' ? req.body.catatan.trim() : '';
+
+        const existing = await db.query.serviceRequests.findFirst({
+          where: eq(serviceRequests.id, requestId),
+        });
+
+        if (!existing) {
+          res.status(404).json({
+            success: false,
+            error: 'Data permohonan tidak ditemukan.',
+          });
+          return;
+        }
+
+        if (existing.userId !== req.currentUser!.id) {
+          res.status(403).json({
+            success: false,
+            error:
+              'Akses ditolak. Anda tidak berwenang memperbarui permohonan milik mahasiswa lain.',
+          });
+          return;
+        }
+
+        if (existing.status !== 'revision_needed') {
+          res.status(400).json({
+            success: false,
+            error:
+              'Hanya permohonan berstatus Perlu Perbaikan yang dapat dikirim ulang.',
+          });
+          return;
+        }
+
+        const now = new Date();
+        await db.transaction(async (tx) => {
+          await tx
+            .update(serviceRequests)
+            .set({
+              status: 'submitted',
+              updatedAt: now,
+            })
+            .where(eq(serviceRequests.id, existing.id));
+
+          await tx.insert(requestStatusLogs).values({
+            requestId: existing.id,
+            changedByUserId: req.currentUser!.id,
+            status: 'submitted',
+            catatan:
+              catatan ||
+              'Mahasiswa telah melengkapi perbaikan dokumen dan mengirim ulang permohonan.',
+            createdAt: now,
+          });
+        });
+
+        const updatedRow = await db.query.serviceRequests.findFirst({
+          where: eq(serviceRequests.id, existing.id),
+          with: {
+            user: true,
+            service: {
+              with: {
+                category: true,
+                targetUnit: true,
+                requirements: {
+                  orderBy: [asc(serviceRequirements.urutan)],
+                },
+              },
+            },
+            documents: {
+              orderBy: [asc(requestDocuments.createdAt)],
+            },
+            resultDocuments: {
+              orderBy: [asc(requestResultDocuments.createdAt)],
+            },
+            statusLogs: {
+              orderBy: [
+                asc(requestStatusLogs.createdAt),
+                asc(requestStatusLogs.id),
+              ],
+              with: {
+                changedBy: true,
+              },
+            },
+          },
+        });
+
+        res.json({
+          success: true,
+          data: mapRequestRowToDto(updatedRow!),
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   /**
    * POST /api/requests/:id/documents
@@ -688,6 +697,86 @@ export function createRequestsRouter(db: AppDatabase): Router {
         await deleteRequestDocumentFile(requestId, docRow.storedName);
 
         res.json({ success: true });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  /**
+   * GET /api/requests/:id/result-documents/:docId/download
+   * [PB-10] ([IMP-27], [IMP-29], [NFR-01])
+   * Mengunduh / melihat dokumen hasil layanan yang diterbitkan Superadmin.
+   * Hanya dapat diakses oleh Mahasiswa pemilik permohonan terkait atau Superadmin.
+   */
+  router.get(
+    '/:id/result-documents/:docId/download',
+    async (req, res, next) => {
+      try {
+        const requestId = req.params.id?.trim();
+        const docId = req.params.docId?.trim();
+
+        if (!requestId || !docId) {
+          res.status(400).json({
+            success: false,
+            error: 'ID permohonan dan ID dokumen hasil wajib disertakan.',
+          });
+          return;
+        }
+
+        const docRow = await db.query.requestResultDocuments.findFirst({
+          where: and(
+            eq(requestResultDocuments.id, docId),
+            eq(requestResultDocuments.requestId, requestId)
+          ),
+          with: {
+            request: true,
+          },
+        });
+
+        if (!docRow || !docRow.request) {
+          res.status(404).json({
+            success: false,
+            error: 'Dokumen hasil layanan tidak ditemukan.',
+          });
+          return;
+        }
+
+        const viewer = req.currentUser!;
+        if (
+          viewer.role !== 'superadmin' &&
+          docRow.request.userId !== viewer.id
+        ) {
+          res.status(403).json({
+            success: false,
+            error:
+              'Akses ditolak. Anda tidak berwenang mengunduh dokumen hasil milik mahasiswa lain.',
+          });
+          return;
+        }
+
+        const fullPath = resolveRequestResultPath(requestId, docRow.storedName);
+        try {
+          await fs.access(fullPath);
+        } catch {
+          res.status(404).json({
+            success: false,
+            error: 'Berkas fisik dokumen hasil tidak ditemukan di server.',
+          });
+          return;
+        }
+
+        const forceDownload = req.query.download === '1';
+        const disposition = forceDownload ? 'attachment' : 'inline';
+        const safeHeaderName = docRow.originalName.replace(/"/g, '');
+
+        res.setHeader('Content-Type', docRow.mimeType);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader(
+          'Content-Disposition',
+          `${disposition}; filename="${safeHeaderName}"`
+        );
+        res.sendFile(fullPath);
       } catch (err) {
         next(err);
       }
