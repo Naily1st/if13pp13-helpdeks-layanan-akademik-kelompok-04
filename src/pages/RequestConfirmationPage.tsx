@@ -7,10 +7,14 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  FileText,
+  Download,
+  ExternalLink,
+  FileCheck2,
+  RefreshCw,
   Ticket,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import * as storage from '../services/storage';
 import { MahasiswaHeader } from '../components/mahasiswa/MahasiswaHeader';
 import { DocumentUploadSection } from '../components/mahasiswa/DocumentUploadSection';
 import { RequestStatus, ServiceRequestDto } from '../types';
@@ -69,6 +73,9 @@ export function RequestConfirmationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedTicket, setCopiedTicket] = useState(false);
+  const [resubmitNote, setResubmitNote] = useState('');
+  const [resubmitting, setResubmitting] = useState(false);
+  const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
 
   const handleCopyTicket = async (ticketNumber: string) => {
     try {
@@ -77,6 +84,29 @@ export function RequestConfirmationPage() {
       window.setTimeout(() => setCopiedTicket(false), 2000);
     } catch {
       // Abaikan jika akses clipboard dibatasi browser
+    }
+  };
+
+  const handleResubmit = async () => {
+    if (!requestData) return;
+    setResubmitting(true);
+    setResubmitMessage(null);
+    try {
+      const res = await storage.resubmitServiceRequest(
+        requestData.id,
+        resubmitNote.trim() || undefined
+      );
+      if (!res.success || !res.data) {
+        setError(res.error ?? 'Gagal mengirim ulang permohonan.');
+        return;
+      }
+      setRequestData(res.data);
+      setResubmitNote('');
+      setResubmitMessage(
+        'Permohonan beserta dokumen perbaikan berhasil dikirim ulang untuk diverifikasi.'
+      );
+    } finally {
+      setResubmitting(false);
     }
   };
 
@@ -180,6 +210,58 @@ export function RequestConfirmationPage() {
                   </p>
                 </div>
               </div>
+            )}
+
+            {resubmitMessage && (
+              <div
+                role="status"
+                className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900"
+              >
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                <span>{resubmitMessage}</span>
+              </div>
+            )}
+
+            {requestData.status === 'revision_needed' && (
+              <section
+                aria-label="Permintaan perbaikan dokumen"
+                className="rounded-xl border border-orange-200 bg-orange-50 px-5 py-4 text-sm text-orange-950"
+              >
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
+                  <div className="flex-1">
+                    <p className="font-semibold">
+                      Permohonan Memerlukan Perbaikan Dokumen
+                    </p>
+                    <p className="mt-1 text-xs text-orange-900">
+                      {requestData.statusLogs?.[
+                        requestData.statusLogs.length - 1
+                      ]?.catatan ??
+                        'Silakan periksa dan unggah ulang dokumen persyaratan pada bagian di bawah, lalu kirim ulang untuk verifikasi.'}
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        type="text"
+                        value={resubmitNote}
+                        onChange={(e) => setResubmitNote(e.target.value)}
+                        placeholder="Catatan perbaikan Anda (opsional)..."
+                        className="flex-1 rounded-lg border border-orange-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-uisi-800 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={resubmitting}
+                        onClick={handleResubmit}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-uisi-800 px-4 py-2 text-xs font-semibold text-white hover:bg-uisi-900 disabled:opacity-60 whitespace-nowrap"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        {resubmitting
+                          ? 'Mengirim Ulang...'
+                          : 'Kirim Ulang untuk Verifikasi'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
             )}
 
             {/* Kartu Informasi Nomor Tiket Permohonan [PB-06 / UI-11] */}
@@ -326,6 +408,67 @@ export function RequestConfirmationPage() {
                 </div>
               </div>
 
+              {/* Dokumen Hasil Layanan Resmi ([PB-10] / [UI-21]) */}
+              {requestData.resultDocuments &&
+                requestData.resultDocuments.length > 0 && (
+                  <div className="border-t border-emerald-200 bg-emerald-50/60 px-6 py-6 sm:px-8">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
+                      <FileCheck2 className="h-4 w-4 text-emerald-700" />
+                      <h2>Dokumen Hasil Layanan Tersedia</h2>
+                    </div>
+                    <p className="mt-1 text-xs text-emerald-900">
+                      Dokumen hasil layanan akademik Anda telah diterbitkan oleh
+                      Superadmin dan dapat langsung diunduh di bawah ini.
+                    </p>
+
+                    <ul className="mt-4 divide-y divide-emerald-100 rounded-lg border border-emerald-200 bg-white">
+                      {requestData.resultDocuments.map((resDoc) => (
+                        <li
+                          key={resDoc.id}
+                          className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-stone-900">
+                              {resDoc.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-stone-500">
+                              {resDoc.originalName} · Diterbitkan{' '}
+                              {formatDateTime(resDoc.createdAt)}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <a
+                              href={storage.getResultDocumentDownloadUrl(
+                                requestData.id,
+                                resDoc.id,
+                                false
+                              )}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              Lihat
+                            </a>
+                            <a
+                              href={storage.getResultDocumentDownloadUrl(
+                                requestData.id,
+                                resDoc.id,
+                                true
+                              )}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Unduh Hasil
+                            </a>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
               {/* Dokumen Persyaratan [PB-05] */}
               <DocumentUploadSection
                 requestId={requestData.id}
@@ -338,38 +481,60 @@ export function RequestConfirmationPage() {
                 onChanged={loadRequestDetail}
               />
 
-              {/* Riwayat Status */}
+              {/* Timeline Riwayat Status [PB-09 / UI-19] */}
               {requestData.statusLogs && requestData.statusLogs.length > 0 && (
                 <div className="border-t border-stone-200 px-6 py-6 sm:px-8">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-                    <Clock className="h-4 w-4 text-uisi-800" />
-                    <h2>Riwayat Status Permohonan</h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+                      <Clock className="h-4 w-4 text-uisi-800" />
+                      <h2>Timeline Riwayat Status Permohonan</h2>
+                    </div>
+                    <span className="font-mono text-xs text-stone-500 tabular-nums">
+                      {requestData.statusLogs.length} aktivitas
+                    </span>
                   </div>
 
-                  <ol className="mt-4 space-y-3">
-                    {requestData.statusLogs.map((log) => (
-                      <li
-                        key={log.id}
-                        className="flex items-start justify-between gap-4 rounded-lg border border-stone-100 bg-[#F9F8F7] px-4 py-3 text-sm"
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-uisi-800" />
-                          <div>
-                            <p className="font-semibold text-stone-900">
-                              {STATUS_META[log.status]?.label ?? log.status}
-                            </p>
-                            {log.catatan && (
-                              <p className="mt-0.5 text-xs text-stone-600">
-                                {log.catatan}
-                              </p>
-                            )}
+                  <ol className="mt-5 space-y-4 border-l-2 border-stone-200 pl-5">
+                    {requestData.statusLogs.map((log, idx) => {
+                      const logMeta = STATUS_META[log.status] ?? STATUS_META.submitted;
+                      const isLatest =
+                        idx === requestData.statusLogs!.length - 1;
+                      return (
+                        <li key={log.id} className="relative">
+                          <span
+                            aria-hidden="true"
+                            className={`absolute -left-[27px] top-1.5 h-3 w-3 rounded-full border-2 border-white ${
+                              isLatest ? 'bg-uisi-800' : 'bg-stone-400'
+                            }`}
+                          />
+                          <div className="flex flex-col gap-1 rounded-lg border border-stone-100 bg-[#F9F8F7] px-4 py-3 text-sm sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${logMeta.className}`}
+                                >
+                                  {logMeta.label}
+                                </span>
+                                <span className="text-xs text-stone-500">
+                                  oleh{' '}
+                                  <strong className="font-medium text-stone-700">
+                                    {log.changedByNama}
+                                  </strong>
+                                </span>
+                              </div>
+                              {log.catatan && (
+                                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                                  {log.catatan}
+                                </p>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-xs text-stone-400">
+                              {formatDateTime(log.createdAt)}
+                            </span>
                           </div>
-                        </div>
-                        <span className="shrink-0 text-xs text-stone-500">
-                          {formatDateTime(log.createdAt)}
-                        </span>
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ol>
                 </div>
               )}

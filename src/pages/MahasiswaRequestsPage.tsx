@@ -171,12 +171,20 @@ export function MahasiswaRequestsPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end shrink-0">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${badge.cls}`}
-                      >
-                        {badge.label}
-                      </span>
+                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {item.resultDocuments &&
+                          item.resultDocuments.length > 0 && (
+                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                              Hasil Tersedia
+                            </span>
+                          )}
+                        <span
+                          className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${badge.cls}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
 
                       <Link
                         to={`/mahasiswa/permohonan/${item.id}`}

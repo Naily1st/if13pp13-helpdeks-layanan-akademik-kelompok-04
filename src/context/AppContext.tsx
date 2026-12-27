@@ -54,6 +54,7 @@ interface AppContextValue {
     requestId: string,
     docId: string
   ) => Promise<ServiceResult>;
+  refreshServices: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -175,6 +176,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const handleRefreshServices = useCallback(async () => {
+    const latest = await storage.getServices();
+    setServices(latest);
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -193,6 +199,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         getRequestById: handleGetRequestById,
         uploadRequestDocument: handleUploadRequestDocument,
         deleteRequestDocument: handleDeleteRequestDocument,
+        refreshServices: handleRefreshServices,
       }}
     >
       {children}

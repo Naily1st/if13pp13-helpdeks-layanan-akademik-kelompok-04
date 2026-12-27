@@ -28,10 +28,43 @@ export interface KatalogLayanan {
   id: string;
   nama: string;
   kategori: string;
+  categoryId?: string;
   deskripsi: string;
   persyaratan: string[];
   unitTujuan: string;
+  targetUnitId?: string;
+  isActive?: boolean;
   createdAt: string;
+}
+
+export interface ServiceCategoryDto {
+  id: string;
+  nama: string;
+  slug: string;
+  createdAt: string;
+}
+
+export interface TargetUnitDto {
+  id: string;
+  nama: string;
+  kode: string;
+  createdAt: string;
+}
+
+export interface ServicePayload {
+  nama: string;
+  categoryId: string;
+  targetUnitId: string;
+  deskripsi: string;
+  persyaratan: string[];
+}
+
+export interface ServiceFieldErrors {
+  nama?: string;
+  categoryId?: string;
+  targetUnitId?: string;
+  deskripsi?: string;
+  persyaratan?: string;
 }
 
 /**
@@ -104,6 +137,16 @@ export interface RequestDocumentDto {
   createdAt: string;
 }
 
+export interface RequestResultDocumentDto {
+  id: string;
+  requestId: string;
+  title: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
 export interface ServiceRequestDto {
   id: string;
   ticketNumber: string;
@@ -125,6 +168,7 @@ export interface ServiceRequestDto {
   noHp: string;
   catatanTambahan: string | null;
   documents?: RequestDocumentDto[];
+  resultDocuments?: RequestResultDocumentDto[];
   statusLogs?: RequestStatusLogDto[];
   createdAt: string;
   updatedAt: string;

@@ -6,9 +6,14 @@ import {
   RegisterFieldErrors,
   RegisterPayload,
   RequestDocumentDto,
+  RequestStatus,
+  ServiceCategoryDto,
+  ServiceFieldErrors,
+  ServicePayload,
   ServiceRequestDto,
   ServiceResult,
   SessionUser,
+  TargetUnitDto,
   UserRole,
 } from '../types';
 
@@ -289,5 +294,255 @@ export function getDocumentDownloadUrl(
   forceDownload = false
 ): string {
   const base = `/api/requests/${encodeURIComponent(requestId)}/documents/${encodeURIComponent(docId)}/download`;
+  return forceDownload ? `${base}?download=1` : base;
+}
+
+/* ============================================================================
+ * [PB-07]: MANAJEMEN KATALOG, KATEGORI, & UNIT TUJUAN SUPERADMIN ([IMP-16..18])
+ * ========================================================================== */
+
+export async function getAdminCategories(): Promise<
+  ServiceResult<ServiceCategoryDto[]>
+> {
+  return (await requestApi<ServiceCategoryDto[]>('/api/admin/categories')).body;
+}
+
+export async function createAdminCategory(
+  nama: string
+): Promise<ServiceResult<ServiceCategoryDto>> {
+  return (
+    await requestApi<ServiceCategoryDto>('/api/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify({ nama }),
+    })
+  ).body;
+}
+
+export async function updateAdminCategory(
+  id: string,
+  nama: string
+): Promise<ServiceResult<ServiceCategoryDto>> {
+  return (
+    await requestApi<ServiceCategoryDto>(
+      `/api/admin/categories/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ nama }),
+      }
+    )
+  ).body;
+}
+
+export async function deleteAdminCategory(id: string): Promise<ServiceResult> {
+  return (
+    await requestApi<void>(`/api/admin/categories/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  ).body;
+}
+
+export async function getAdminUnits(): Promise<ServiceResult<TargetUnitDto[]>> {
+  return (await requestApi<TargetUnitDto[]>('/api/admin/units')).body;
+}
+
+export async function createAdminUnit(
+  nama: string,
+  kode: string
+): Promise<ServiceResult<TargetUnitDto>> {
+  return (
+    await requestApi<TargetUnitDto>('/api/admin/units', {
+      method: 'POST',
+      body: JSON.stringify({ nama, kode }),
+    })
+  ).body;
+}
+
+export async function updateAdminUnit(
+  id: string,
+  nama: string,
+  kode: string
+): Promise<ServiceResult<TargetUnitDto>> {
+  return (
+    await requestApi<TargetUnitDto>(
+      `/api/admin/units/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ nama, kode }),
+      }
+    )
+  ).body;
+}
+
+export async function deleteAdminUnit(id: string): Promise<ServiceResult> {
+  return (
+    await requestApi<void>(`/api/admin/units/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  ).body;
+}
+
+export async function getAdminServices(): Promise<
+  ServiceResult<KatalogLayanan[]>
+> {
+  return (await requestApi<KatalogLayanan[]>('/api/admin/services')).body;
+}
+
+export async function createAdminService(
+  payload: ServicePayload
+): Promise<ServiceResult<KatalogLayanan, ServiceFieldErrors>> {
+  return (
+    await requestApi<KatalogLayanan, ServiceFieldErrors>(
+      '/api/admin/services',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    )
+  ).body;
+}
+
+export async function updateAdminService(
+  id: string,
+  payload: ServicePayload
+): Promise<ServiceResult<KatalogLayanan, ServiceFieldErrors>> {
+  return (
+    await requestApi<KatalogLayanan, ServiceFieldErrors>(
+      `/api/admin/services/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    )
+  ).body;
+}
+
+export async function deleteAdminService(
+  id: string
+): Promise<ServiceResult<{ mode: 'deleted' | 'archived' }>> {
+  return (
+    await requestApi<{ mode: 'deleted' | 'archived' }>(
+      `/api/admin/services/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+      }
+    )
+  ).body;
+}
+
+/* ============================================================================
+ * [PB-08] & [PB-09]: VERIFIKASI PERMOHONAN & RIWAYAT STATUS ([IMP-19..25])
+ * ========================================================================== */
+
+export async function getAdminRequests(params?: {
+  status?: string;
+  unitTujuanId?: string;
+  search?: string;
+}): Promise<ServiceResult<ServiceRequestDto[]>> {
+  const sp = new URLSearchParams();
+  if (params?.status && params.status !== 'ALL') sp.set('status', params.status);
+  if (params?.unitTujuanId && params.unitTujuanId !== 'ALL') {
+    sp.set('unitTujuanId', params.unitTujuanId);
+  }
+  if (params?.search) sp.set('search', params.search);
+
+  const qs = sp.toString();
+  const url = qs ? `/api/admin/requests?${qs}` : '/api/admin/requests';
+  return (await requestApi<ServiceRequestDto[]>(url)).body;
+}
+
+export async function updateAdminRequestStatus(
+  id: string,
+  status: RequestStatus,
+  catatan?: string
+): Promise<ServiceResult<ServiceRequestDto>> {
+  return (
+    await requestApi<ServiceRequestDto>(
+      `/api/admin/requests/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status, catatan }),
+      }
+    )
+  ).body;
+}
+
+export async function resubmitServiceRequest(
+  id: string,
+  catatan?: string
+): Promise<ServiceResult<ServiceRequestDto>> {
+  return (
+    await requestApi<ServiceRequestDto>(
+      `/api/requests/${encodeURIComponent(id)}/resubmit`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ catatan }),
+      }
+    )
+  ).body;
+}
+
+/* ============================================================================
+ * [PB-10]: PENERBITAN & DISTRIBUSI DOKUMEN HASIL LAYANAN ([IMP-26..29])
+ * ========================================================================== */
+
+export async function uploadAdminResultDocument(
+  requestId: string,
+  file: File,
+  title: string
+): Promise<ServiceResult<ServiceRequestDto>> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('title', title);
+
+  try {
+    const response = await fetch(
+      `/api/admin/requests/${encodeURIComponent(requestId)}/result-documents`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      }
+    );
+
+    const parsed = (await response.json().catch(() => null)) as
+      | ServiceResult<ServiceRequestDto>
+      | null;
+
+    if (!parsed || typeof parsed.success !== 'boolean') {
+      return {
+        success: false,
+        error: `Gagal mengunggah dokumen hasil (HTTP ${response.status}).`,
+      };
+    }
+
+    return parsed;
+  } catch {
+    return {
+      success: false,
+      error: 'Tidak dapat terhubung ke server saat mengunggah dokumen hasil.',
+    };
+  }
+}
+
+export async function deleteAdminResultDocument(
+  requestId: string,
+  docId: string
+): Promise<ServiceResult<ServiceRequestDto>> {
+  return (
+    await requestApi<ServiceRequestDto>(
+      `/api/admin/requests/${encodeURIComponent(requestId)}/result-documents/${encodeURIComponent(docId)}`,
+      {
+        method: 'DELETE',
+      }
+    )
+  ).body;
+}
+
+export function getResultDocumentDownloadUrl(
+  requestId: string,
+  docId: string,
+  forceDownload = false
+): string {
+  const base = `/api/requests/${encodeURIComponent(requestId)}/result-documents/${encodeURIComponent(docId)}/download`;
   return forceDownload ? `${base}?download=1` : base;
 }
