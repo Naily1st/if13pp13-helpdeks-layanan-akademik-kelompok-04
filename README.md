@@ -25,6 +25,7 @@ Sistem ini mengintegrasikan antarmuka **React + TypeScript** dengan **Backend RE
 4. **`target_units` (`[DB-02]`):** Master unit penyelenggara tujuan (`id`, `nama`, `kode`, `created_at`).
 5. **`services` (`[DB-02]`):** Katalog layanan akademik (`id`, `nama`, `category_id` FK `ON DELETE RESTRICT`, `target_unit_id` FK `ON DELETE RESTRICT`, `deskripsi`, `is_active`, `created_at`, `updated_at`).
 6. **`service_requirements` (`[DB-02]`):** Daftar dokumen persyaratan terurut per layanan (`id` serial, `service_id` FK `ON DELETE CASCADE` ke `services.id`, `deskripsi`, `urutan`).
+7. **`service_requests`, `ticket_sequences`, `request_status_logs`, `request_documents`, `request_result_documents` (`[DB-03]` / `EP-02` & `EP-03`):** Mengelola pengajuan layanan, nomor tiket unik (`UISI-YYYY-NNNN`), dokumen persyaratan, riwayat perubahan status, serta dokumen hasil layanan.
 
 ---
 
@@ -52,7 +53,7 @@ Sistem ini mengintegrasikan antarmuka **React + TypeScript** dengan **Backend RE
    - **Aplikasi Web (Frontend):** http://localhost:3000/
    - **Backend REST API:** http://localhost:3001/api/health
 5. **Perintah tambahan untuk pengujian & inspeksi database:**
-   - Menjalankan pengujian integrasi otomatis (`[QA-01]`, `[QA-02]`, `[QA-03]`):
+   - Menjalankan pengujian integrasi otomatis (`npm test`):
      ```bash
      npm test
      ```
@@ -73,3 +74,9 @@ Sistem ini mengintegrasikan antarmuka **React + TypeScript** dengan **Backend RE
 | :--- | :--- | :--- | :--- | :--- |
 | **Mahasiswa** | `/login` | `budi@student.uisi.ac.id` | `mahasiswa123` | Budi Santoso · NIM `3012310001` · Informatika |
 | **Superadmin** | `/admin/login` | `admin@uisi.ac.id` | `admin123` | Superadmin Akademik UISI |
+
+---
+
+## 5. Desain UI/UX (Figma)
+
+- **Prototipe Antarmuka Sistem Layanan Akademik UISI:** [Buka Desain di Figma](https://www.figma.com/design/hFkko1QJbvGo5Z8KG7GnIe/app-pppl-ui?node-id=1-1287&t=0MFSPpLQuvIYQSUz-1)
