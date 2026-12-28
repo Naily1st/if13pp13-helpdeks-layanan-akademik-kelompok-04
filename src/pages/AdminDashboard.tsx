@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  BookOpen,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -11,9 +12,11 @@ import {
 import { useApp } from '../context/AppContext';
 import * as storage from '../services/storage';
 import { UisiLogo } from '../components/UisiLogo';
+import { AdminCatalogManager } from '../components/admin/AdminCatalogManager';
+import { AdminRequestsManager } from '../components/admin/AdminRequestsManager';
 import { AdminSummary } from '../types';
 
-type AdminMenuKey = 'ringkasan' | 'permohonan';
+type AdminMenuKey = 'ringkasan' | 'katalog' | 'permohonan';
 
 interface AdminLocationState {
   accessDeniedMessage?: string;
@@ -31,6 +34,14 @@ export function AdminDashboard() {
   const [accessDeniedMessage, setAccessDeniedMessage] = useState<string | null>(
     navState?.accessDeniedMessage ?? null
   );
+
+  const refreshSummary = () => {
+    storage.getAdminSummary().then((res) => {
+      if (res.success && res.data) {
+        setSummary(res.data);
+      }
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +81,11 @@ export function AdminDashboard() {
       key: 'ringkasan',
       label: 'Ringkasan',
       icon: LayoutDashboard,
+    },
+    {
+      key: 'katalog',
+      label: 'Manajemen Katalog',
+      icon: BookOpen,
     },
     {
       key: 'permohonan',
@@ -365,9 +381,9 @@ export function AdminDashboard() {
                     Pengelolaan Permohonan
                   </h2>
                   <p className="mt-1 text-sm leading-relaxed text-stone-600">
-                    Kerangka menu untuk meninjau dan memproses permohonan layanan
-                    mahasiswa telah disiapkan pada panel Superadmin dan akan
-                    diaktifkan pada sprint pengembangan berikutnya.
+                    Tinjau permohonan layanan mahasiswa berdasarkan unit
+                    tujuan, periksa berkas persyaratan, dan perbarui status
+                    verifikasi.
                   </p>
                 </div>
                 <button
@@ -375,47 +391,14 @@ export function AdminDashboard() {
                   onClick={() => handleSelectMenu('permohonan')}
                   className="rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-uisi-800 transition-colors hover:border-uisi-800/40 hover:bg-uisi-50 whitespace-nowrap shrink-0"
                 >
-                  Lihat Kerangka Menu
+                  Buka Antrean Permohonan
                 </button>
               </section>
             </div>
+          ) : activeMenu === 'katalog' ? (
+            <AdminCatalogManager onCatalogUpdated={refreshSummary} />
           ) : (
-            <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                  Pengelolaan Permohonan
-                </h1>
-                <p className="mt-1 text-sm text-stone-500">
-                  Halaman kerangka untuk manajemen antrean permohonan layanan
-                  akademik mahasiswa.
-                </p>
-              </div>
-
-              <section className="rounded-xl border border-stone-200 bg-white px-6 py-12 text-center sm:px-10">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-uisi-50 text-uisi-800">
-                  <ClipboardList className="h-6 w-6" />
-                </div>
-                <h2 className="mt-4 text-lg font-semibold text-stone-900">
-                  Modul Pengelolaan Permohonan Siap untuk Sprint Berikutnya
-                </h2>
-                <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-stone-600">
-                  Pada Sprint 1, ruang kerja ini disediakan sebagai kerangka
-                  navigasi terproteksi bagi peran Superadmin. Fitur penerimaan
-                  permohonan, verifikasi dokumen persyaratan, dan pembaruan
-                  status layanan akan diimplementasikan pada sprint berikutnya.
-                </p>
-
-                <div className="mt-6">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectMenu('ringkasan')}
-                    className="rounded-lg bg-uisi-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-uisi-900 whitespace-nowrap"
-                  >
-                    Kembali ke Ringkasan
-                  </button>
-                </div>
-              </section>
-            </div>
+            <AdminRequestsManager />
           )}
         </main>
       </div>

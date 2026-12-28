@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { count } from 'drizzle-orm';
 import { AppDatabase, closeDb, getDb, runMigrations } from './index.ts';
 import {
@@ -14,48 +15,48 @@ const SEED_CATEGORIES = [
     id: 'cat-surat-keterangan',
     nama: 'Surat Keterangan',
     slug: 'surat-keterangan',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
   {
     id: 'cat-transkrip-nilai',
     nama: 'Transkrip & Nilai',
     slug: 'transkrip-nilai',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
   {
     id: 'cat-status-mahasiswa',
     nama: 'Status Mahasiswa',
     slug: 'status-mahasiswa',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
   {
     id: 'cat-administrasi-legalisir',
     nama: 'Administrasi & Legalisir',
     slug: 'administrasi-legalisir',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
-] as const;
+];
 
 const SEED_TARGET_UNITS = [
   {
     id: 'unit-baa',
     nama: 'Direktorat Akademik (BAA)',
     kode: 'BAA',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
   {
     id: 'unit-fakultas-prodi',
     nama: 'Fakultas & Program Studi',
     kode: 'FAK-PRODI',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
   {
     id: 'unit-kemahasiswaan',
     nama: 'Bagian Kemahasiswaan',
     kode: 'KEMAHASISWAAN',
-    createdAt: '2026-10-21T07:00:00.000Z',
+    createdAt: new Date('2026-10-21T07:00:00.000Z'),
   },
-] as const;
+];
 
 const SEED_SERVICES = [
   {
@@ -70,7 +71,7 @@ const SEED_SERVICES = [
       'Bukti pembayaran UKT semester berjalan',
       'Surat pengantar permohonan',
     ],
-    createdAt: '2026-10-21T08:00:00.000Z',
+    createdAt: new Date('2026-10-21T08:00:00.000Z'),
   },
   {
     id: 'transkrip-nilai-sementara',
@@ -83,7 +84,7 @@ const SEED_SERVICES = [
       'Scan KTM aktif',
       'Kartu Rencana Studi (KRS) semester berjalan',
     ],
-    createdAt: '2026-10-21T08:05:00.000Z',
+    createdAt: new Date('2026-10-21T08:05:00.000Z'),
   },
   {
     id: 'pengajuan-cuti-akademik',
@@ -97,7 +98,7 @@ const SEED_SERVICES = [
       'Surat keterangan bebas tanggungan keuangan',
       'Lembar persetujuan Dosen Wali',
     ],
-    createdAt: '2026-10-21T08:10:00.000Z',
+    createdAt: new Date('2026-10-21T08:10:00.000Z'),
   },
   {
     id: 'legalisir-dokumen-akademik',
@@ -110,7 +111,7 @@ const SEED_SERVICES = [
       'Scan dokumen asli yang akan dilegalisir',
       'Scan KTM atau identitas diri yang masih berlaku',
     ],
-    createdAt: '2026-10-21T08:15:00.000Z',
+    createdAt: new Date('2026-10-21T08:15:00.000Z'),
   },
   {
     id: 'surat-rekomendasi-beasiswa',
@@ -124,12 +125,12 @@ const SEED_SERVICES = [
       'Transkrip nilai semester terakhir',
       'Bukti pendaftaran atau informasi program beasiswa tujuan',
     ],
-    createdAt: '2026-10-21T08:20:00.000Z',
+    createdAt: new Date('2026-10-21T08:20:00.000Z'),
   },
-] as const;
+];
 
 /**
- * Mengisi data awal sintetis (akun demo & katalog layanan UISI) secara idempoten.
+ * Mengisi data awal sintetis (akun demo & katalog layanan UISI) ke PostgreSQL secara idempoten.
  */
 export async function seedDatabase(targetDb?: AppDatabase): Promise<void> {
   const db = targetDb ?? getDb();
@@ -138,67 +139,73 @@ export async function seedDatabase(targetDb?: AppDatabase): Promise<void> {
     .select({ totalUsers: count() })
     .from(users);
 
-  if (totalUsers === 0) {
+  if (Number(totalUsers) === 0) {
     const adminSalt = generateSalt();
     const adminHash = await hashPassword('admin123', adminSalt);
 
     const studentSalt = generateSalt();
     const studentHash = await hashPassword('mahasiswa123', studentSalt);
 
-    await db.insert(users).values([
-      {
-        id: 'usr-admin-01',
-        nama: 'Superadmin Akademik UISI',
-        nim: null,
-        prodi: null,
-        email: 'admin@uisi.ac.id',
-        passwordHash: adminHash,
-        passwordSalt: adminSalt,
-        role: 'superadmin',
-        createdAt: '2026-10-21T07:00:00.000Z',
-        updatedAt: '2026-10-21T07:00:00.000Z',
-      },
-      {
-        id: 'usr-mhs-01',
-        nama: 'Budi Santoso',
-        nim: '3012310001',
-        prodi: 'Informatika',
-        email: 'budi@student.uisi.ac.id',
-        passwordHash: studentHash,
-        passwordSalt: studentSalt,
-        role: 'mahasiswa',
-        createdAt: '2026-10-21T07:30:00.000Z',
-        updatedAt: '2026-10-21T07:30:00.000Z',
-      },
-    ]);
+    await db
+      .insert(users)
+      .values([
+        {
+          id: 'usr-admin-01',
+          nama: 'Superadmin Akademik UISI',
+          nim: null,
+          prodi: null,
+          email: 'admin@uisi.ac.id',
+          passwordHash: adminHash,
+          passwordSalt: adminSalt,
+          role: 'superadmin',
+          createdAt: new Date('2026-10-21T07:00:00.000Z'),
+          updatedAt: new Date('2026-10-21T07:00:00.000Z'),
+        },
+        {
+          id: 'usr-mhs-01',
+          nama: 'Budi Santoso',
+          nim: '3012310001',
+          prodi: 'Informatika',
+          email: 'budi@student.uisi.ac.id',
+          passwordHash: studentHash,
+          passwordSalt: studentSalt,
+          role: 'mahasiswa',
+          createdAt: new Date('2026-10-21T07:30:00.000Z'),
+          updatedAt: new Date('2026-10-21T07:30:00.000Z'),
+        },
+      ])
+      .onConflictDoNothing();
   }
 
   const [{ totalServices }] = await db
     .select({ totalServices: count() })
     .from(services);
 
-  if (totalServices === 0) {
+  if (Number(totalServices) === 0) {
     await db
       .insert(serviceCategories)
-      .values([...SEED_CATEGORIES])
+      .values(SEED_CATEGORIES)
       .onConflictDoNothing();
 
     await db
       .insert(targetUnits)
-      .values([...SEED_TARGET_UNITS])
+      .values(SEED_TARGET_UNITS)
       .onConflictDoNothing();
 
     for (const item of SEED_SERVICES) {
-      await db.insert(services).values({
-        id: item.id,
-        nama: item.nama,
-        categoryId: item.categoryId,
-        targetUnitId: item.targetUnitId,
-        deskripsi: item.deskripsi,
-        isActive: true,
-        createdAt: item.createdAt,
-        updatedAt: item.createdAt,
-      });
+      await db
+        .insert(services)
+        .values({
+          id: item.id,
+          nama: item.nama,
+          categoryId: item.categoryId,
+          targetUnitId: item.targetUnitId,
+          deskripsi: item.deskripsi,
+          isActive: true,
+          createdAt: item.createdAt,
+          updatedAt: item.createdAt,
+        })
+        .onConflictDoNothing();
 
       const reqRows = item.persyaratan.map((deskripsi, idx) => ({
         serviceId: item.id,
@@ -214,27 +221,26 @@ export async function initializeDatabase(
   targetDb?: AppDatabase
 ): Promise<AppDatabase> {
   const db = targetDb ?? getDb();
-  runMigrations(db);
+  await runMigrations(db);
   await seedDatabase(db);
   return db;
 }
 
-// Memungkinkan dijalankan langsung melalui CLI: `npx tsx server/db/seed.ts`
 const isDirectExecution =
   process.argv[1] &&
   process.argv[1].replace(/\\/g, '/').endsWith('server/db/seed.ts');
 
 if (isDirectExecution) {
   initializeDatabase()
-    .then(() => {
+    .then(async () => {
       console.log(
-        '[DB] Migrasi SQLite & seeding data awal Sistem Layanan Akademik UISI berhasil.'
+        '[DB] Migrasi PostgreSQL & seeding data awal Sistem Layanan Akademik UISI berhasil.'
       );
-      closeDb();
+      await closeDb();
     })
-    .catch((err) => {
-      console.error('[DB] Gagal menginisialisasi database:', err);
-      closeDb();
+    .catch(async (err) => {
+      console.error('[DB] Gagal menginisialisasi database PostgreSQL:', err);
+      await closeDb();
       process.exit(1);
     });
 }

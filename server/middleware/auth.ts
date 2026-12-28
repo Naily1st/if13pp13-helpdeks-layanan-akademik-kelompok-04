@@ -25,7 +25,7 @@ export function toSessionUserDto(user: DbUser): SessionUser {
     ...(user.prodi ? { prodi: user.prodi } : {}),
     email: user.email,
     role: user.role,
-    createdAt: user.createdAt,
+    createdAt: user.createdAt.toISOString(),
   };
 }
 
@@ -91,10 +91,10 @@ export function attachCurrentUser(db: AppDatabase) {
         return;
       }
 
-      const nowIso = new Date().toISOString();
-      if (foundSession.expiresAt <= nowIso) {
+      const now = new Date();
+      if (foundSession.expiresAt <= now) {
         await db.delete(sessions).where(eq(sessions.id, foundSession.id));
-        await db.delete(sessions).where(lt(sessions.expiresAt, nowIso));
+        await db.delete(sessions).where(lt(sessions.expiresAt, now));
         clearSessionCookie(res);
         next();
         return;

@@ -1,73 +1,69 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Database from 'better-sqlite3';
-import { BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
 import * as schema from './schema.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
-export type AppDatabase = BetterSQLite3Database<typeof schema>;
+export type AppDatabase = NodePgDatabase<typeof schema>;
 
-let sqliteInstance: Database.Database | null = null;
+const DEFAULT_DATABASE_URL =
+  'postgresql://uisi_admin:uisi_secret_2026@localhost:5432/uisi_academic';
+
+let poolInstance: Pool | null = null;
 let dbInstance: AppDatabase | null = null;
 
-export function getDatabasePath(): string {
+export function getDatabaseUrl(): string {
   const configured = process.env.DATABASE_URL?.trim();
-  if (configured === ':memory:') {
-    return ':memory:';
-  }
-  const relOrAbs = configured || './data/uisi_academic.sqlite';
-  return path.isAbsolute(relOrAbs)
-    ? relOrAbs
-    : path.resolve(PROJECT_ROOT, relOrAbs);
+  return configured || DEFAULT_DATABASE_URL;
 }
 
-export function createDatabaseConnection(dbFilePath?: string): {
-  sqlite: Database.Database;
+export function createDatabaseConnection(connectionString?: string): {
+  pool: Pool;
   db: AppDatabase;
 } {
-  const resolvedPath = dbFilePath ?? getDatabasePath();
+  const url = connectionString ?? getDatabaseUrl();
+  const pool = new Pool({
+    connectionString: url,
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+  });
 
-  if (resolvedPath !== ':memory:') {
-    const dir = path.dirname(resolvedPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-  }
-
-  const sqlite = new Database(resolvedPath);
-  // Aktifkan WAL untuk konkurensi baca/tulis dan wajibkan penegakan Foreign Key di SQLite
-  if (resolvedPath !== ':memory:') {
-    sqlite.pragma('journal_mode = WAL');
-  }
-  sqlite.pragma('foreign_keys = ON');
-
-  const db = drizzle(sqlite, { schema });
-  return { sqlite, db };
+  const db = drizzle(pool, { schema });
+  return { pool, db };
 }
 
-export function runMigrations(targetDb: AppDatabase): void {
+export async function runMigrations(
+  targetDb: AppDatabase,
+  options?: { migrationsSchema?: string }
+): Promise<void> {
   const migrationsFolder = path.resolve(PROJECT_ROOT, 'drizzle');
-  migrate(targetDb, { migrationsFolder });
+  await migrate(targetDb, {
+    migrationsFolder,
+    ...(options?.migrationsSchema
+      ? { migrationsSchema: options.migrationsSchema }
+      : {}),
+  });
 }
 
 export function getDb(): AppDatabase {
   if (!dbInstance) {
     const conn = createDatabaseConnection();
-    sqliteInstance = conn.sqlite;
+    poolInstance = conn.pool;
     dbInstance = conn.db;
   }
   return dbInstance;
 }
 
-export function closeDb(): void {
-  if (sqliteInstance) {
-    sqliteInstance.close();
-    sqliteInstance = null;
+export async function closeDb(): Promise<void> {
+  if (poolInstance) {
+    await poolInstance.end();
+    poolInstance = null;
     dbInstance = null;
   }
 }

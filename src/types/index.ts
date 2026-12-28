@@ -28,10 +28,43 @@ export interface KatalogLayanan {
   id: string;
   nama: string;
   kategori: string;
+  categoryId?: string;
   deskripsi: string;
   persyaratan: string[];
   unitTujuan: string;
+  targetUnitId?: string;
+  isActive?: boolean;
   createdAt: string;
+}
+
+export interface ServiceCategoryDto {
+  id: string;
+  nama: string;
+  slug: string;
+  createdAt: string;
+}
+
+export interface TargetUnitDto {
+  id: string;
+  nama: string;
+  kode: string;
+  createdAt: string;
+}
+
+export interface ServicePayload {
+  nama: string;
+  categoryId: string;
+  targetUnitId: string;
+  deskripsi: string;
+  persyaratan: string[];
+}
+
+export interface ServiceFieldErrors {
+  nama?: string;
+  categoryId?: string;
+  targetUnitId?: string;
+  deskripsi?: string;
+  persyaratan?: string;
 }
 
 /**
@@ -62,9 +95,88 @@ export interface RegisterFieldErrors {
   confirmPassword?: string;
 }
 
-export interface ServiceResult<T = void> {
+export type RequestStatus =
+  | 'submitted'
+  | 'in_review'
+  | 'revision_needed'
+  | 'approved'
+  | 'rejected'
+  | 'completed';
+
+export interface CreateServiceRequestPayload {
+  serviceId: string;
+  keperluan: string;
+  semester: string;
+  noHp: string;
+  catatanTambahan?: string;
+}
+
+export interface CreateRequestFieldErrors {
+  serviceId?: string;
+  keperluan?: string;
+  semester?: string;
+  noHp?: string;
+  catatanTambahan?: string;
+}
+
+export interface RequestStatusLogDto {
+  id: number;
+  status: RequestStatus;
+  catatan: string | null;
+  changedByNama: string;
+  createdAt: string;
+}
+
+export interface RequestDocumentDto {
+  id: string;
+  requestId: string;
+  requirementLabel: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface RequestResultDocumentDto {
+  id: string;
+  requestId: string;
+  title: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface ServiceRequestDto {
+  id: string;
+  ticketNumber: string;
+  serviceId: string;
+  serviceNama: string;
+  serviceKategori: string;
+  unitTujuan: string;
+  servicePersyaratan?: string[];
+  pemohon: {
+    id: string;
+    nama: string;
+    nim?: string;
+    prodi?: string;
+    email: string;
+  };
+  status: RequestStatus;
+  keperluan: string;
+  semester: string;
+  noHp: string;
+  catatanTambahan: string | null;
+  documents?: RequestDocumentDto[];
+  resultDocuments?: RequestResultDocumentDto[];
+  statusLogs?: RequestStatusLogDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ServiceResult<T = void, E = RegisterFieldErrors> {
   success: boolean;
   data?: T;
   error?: string;
-  fieldErrors?: RegisterFieldErrors;
+  fieldErrors?: E;
 }

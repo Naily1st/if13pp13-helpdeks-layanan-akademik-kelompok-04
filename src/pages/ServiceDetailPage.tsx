@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FileCheck2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MahasiswaHeader } from '../components/mahasiswa/MahasiswaHeader';
 import { KatalogLayanan } from '../types';
@@ -160,27 +160,23 @@ export function ServiceDetailPage() {
               </ol>
             </div>
 
-            {/* Keterangan Sprint 2 */}
+            {/* Aksi Pengajuan Layanan [PB-04] */}
             <div className="flex flex-col gap-4 bg-[#F9F8F7] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
               <div className="flex items-start gap-2.5 text-sm text-stone-600">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-uisi-800" />
+                <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-uisi-800" />
                 <span>
-                  Formulir pengajuan layanan secara online akan tersedia pada{' '}
-                  <strong className="font-semibold text-stone-800">
-                    Sprint 2
-                  </strong>
-                  . Pastikan seluruh persyaratan di atas telah disiapkan.
+                  Pastikan seluruh persyaratan dokumen di atas telah disiapkan
+                  sebelum mengisi formulir pengajuan layanan secara online.
                 </span>
               </div>
 
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="rounded-lg border border-stone-300 bg-stone-100 px-4 py-2.5 text-xs font-semibold text-stone-500 whitespace-nowrap shrink-0"
+              <Link
+                to={`/mahasiswa/layanan/${service.id}/ajukan`}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-uisi-800 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-uisi-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uisi-800 whitespace-nowrap shrink-0"
               >
-                Ajukan Layanan (Sprint 2)
-              </button>
+                Ajukan Layanan Ini
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </article>
         )}

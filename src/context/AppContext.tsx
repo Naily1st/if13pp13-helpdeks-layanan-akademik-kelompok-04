@@ -7,8 +7,12 @@ import React, {
 } from 'react';
 import * as storage from '../services/storage';
 import {
+  CreateRequestFieldErrors,
+  CreateServiceRequestPayload,
   KatalogLayanan,
   RegisterPayload,
+  RequestDocumentDto,
+  ServiceRequestDto,
   ServiceResult,
   SessionUser,
 } from '../types';
@@ -36,6 +40,21 @@ interface AppContextValue {
     kategori?: string;
     unitTujuan?: string;
   }) => Promise<KatalogLayanan[]>;
+  createServiceRequest: (
+    payload: CreateServiceRequestPayload
+  ) => Promise<ServiceResult<ServiceRequestDto, CreateRequestFieldErrors>>;
+  getMyRequests: () => Promise<ServiceRequestDto[]>;
+  getRequestById: (id: string) => Promise<ServiceResult<ServiceRequestDto>>;
+  uploadRequestDocument: (
+    requestId: string,
+    file: File,
+    requirementLabel: string
+  ) => Promise<ServiceResult<RequestDocumentDto>>;
+  deleteRequestDocument: (
+    requestId: string,
+    docId: string
+  ) => Promise<ServiceResult>;
+  refreshServices: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -128,6 +147,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const handleCreateServiceRequest = useCallback(
+    async (payload: CreateServiceRequestPayload) => {
+      return storage.createServiceRequest(payload);
+    },
+    []
+  );
+
+  const handleGetMyRequests = useCallback(async () => {
+    return storage.getMyRequests();
+  }, []);
+
+  const handleGetRequestById = useCallback(async (id: string) => {
+    return storage.getRequestById(id);
+  }, []);
+
+  const handleUploadRequestDocument = useCallback(
+    async (requestId: string, file: File, requirementLabel: string) => {
+      return storage.uploadRequestDocument(requestId, file, requirementLabel);
+    },
+    []
+  );
+
+  const handleDeleteRequestDocument = useCallback(
+    async (requestId: string, docId: string) => {
+      return storage.deleteRequestDocument(requestId, docId);
+    },
+    []
+  );
+
+  const handleRefreshServices = useCallback(async () => {
+    const latest = await storage.getServices();
+    setServices(latest);
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -141,6 +194,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         getServiceById: handleGetServiceById,
         fetchServiceById: handleFetchServiceById,
         queryServices: handleQueryServices,
+        createServiceRequest: handleCreateServiceRequest,
+        getMyRequests: handleGetMyRequests,
+        getRequestById: handleGetRequestById,
+        uploadRequestDocument: handleUploadRequestDocument,
+        deleteRequestDocument: handleDeleteRequestDocument,
+        refreshServices: handleRefreshServices,
       }}
     >
       {children}
