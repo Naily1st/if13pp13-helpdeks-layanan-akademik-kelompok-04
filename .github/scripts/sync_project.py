@@ -449,6 +449,8 @@ def handle_issue_event(client, issues, action, issue_number, label, sender):
                 },
             )
             print(f"Removed unauthorized 'acc:naila' added by '{sender}' on #{issue_number}")
+    elif action == "assigned":
+        print(f"Assignee added on #{issue_number} by '{sender}'; reconciling PB readiness.")
 
 
 def reconcile(client, project_id, fields, issues, items):
@@ -613,10 +615,13 @@ def reconcile(client, project_id, fields, issues, items):
 
                 else:
                     cur_pb_st = pb_it.get("status") if pb_it else None
+                    all_subs_assigned = len(subs) > 0 and all(
+                        len(issues[s]["assignees"]) > 0 for s in subs
+                    )
                     pb_started = (
                         cur_pb_st
                         in (STATUS_READY, STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
-                    ) or any_sub_started
+                    ) or any_sub_started or all_subs_assigned
 
                     if pb_started:
                         target_pb_st = (
