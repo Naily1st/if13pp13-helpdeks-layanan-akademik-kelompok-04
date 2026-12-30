@@ -1,0 +1,62 @@
+name: Project Board Automation
+
+on:
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled]
+  pull_request:
+    types: [opened, ready_for_review, closed]
+  create:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: project-automation
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Project #6 automation
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          PROJECT_OWNER: Naily1st
+          PROJECT_NUMBER: '6'
+          EV_ACTION: ${{ github.event.action }}
+          EV_SENDER: ${{ github.actor }}
+          EV_REF: ${{ github.event.ref }}
+          EV_REF_TYPE: ${{ github.event.ref_type }}
+          EV_ISSUE_NUMBER: ${{ github.event.issue.number }}
+          EV_LABEL: ${{ github.event.label.name }}
+          EV_PR_NUMBER: ${{ github.event.pull_request.number }}
+          EV_PR_MERGED: ${{ github.event.pull_request.merged }}
+          EV_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          EV_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          EV_PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ "${{ github.event_name }}" = "create" ]; then
+            python3 .github/scripts/sync_project.py --event create
+          elif [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.action }}" = "closed" ]; then
+            python3 .github/scripts/sync_project.py --event pull_request_closed
+          elif [ "${{ github.event_name }}" = "issues" ]; then
+            python3 .github/scripts/sync_project.py --event issues
+          else
+            python3 .github/scripts/sync_project.py --event sync
+          fi
