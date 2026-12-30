@@ -2,7 +2,7 @@ name: Project Board Automation
 
 on:
   issues:
-    types: [opened, closed, reopened, labeled, unlabeled]
+    types: [opened, closed, reopened, labeled, unlabeled, assigned, unassigned]
   pull_request:
     types: [opened, ready_for_review, closed]
   create:

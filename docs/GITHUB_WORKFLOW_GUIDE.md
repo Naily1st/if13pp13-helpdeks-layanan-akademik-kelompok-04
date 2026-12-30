@@ -24,7 +24,8 @@ Panduan singkat ini merangkum cara pakai **Project `#6` (`helpdeks_layanan_akade
 1. **Mengaktifkan Epic (`EP`)**
    - Drag `EP` ke kolom **`Backlog`** *(atau beri label `sprint-active`)* → dalam ≤15 menit *(atau instan via label)*, semua `PB` di dalamnya otomatis tampil di **`Backlog`** (`Show`) dan `EP` di-hide dari Sprint Board.
 2. **Mulai Mengerjakan `PB` (tanpa tanggal kaku)**
-   - Siapa pun anggota tim tinggal **drag `PB`** ke kolom **`Ready`** → kartu `PB` otomatis di-hide dan semua sub-issue (`UI`, `DB`, `IMP`, `QA`, `INT`) tampil di **`Ready`** (`Show`).
+   - **Cara 1 (Otomatis dari Assign):** Naila meng-assign **semua** sub-issue dalam 1 `PB` ke masing-masing role → otomatis kartu `PB` di-hide dan seluruh sub-issues-nya pindah ke **`Ready`** (`Show`).
+   - **Cara 2 (Manual Drag & Drop):** Anggota tim men-drag kartu `PB` dari `Backlog` → **`Ready`** → kartu `PB` otomatis di-hide dan semua sub-issue (`UI`, `DB`, `IMP`, `QA`, `INT`) tampil di **`Ready`** (`Show`).
 3. **Mengerjakan & Menyelesaikan Sub-issue**
    - Buat branch dari branch integrasi `PB` dengan menyertakan **nomor issue**:
      - Branch `PB`: `feat/pb-04-form-pengajuan` *(dari `main`)*
