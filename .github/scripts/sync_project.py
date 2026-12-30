@@ -390,6 +390,20 @@ def maybe_open_pb_draft_pr(client, pb_issue, subs, issues):
     )
 
 
+def find_ancestor_ep(issue_num, issues):
+    seen = set()
+    cur = issue_num
+    while cur and cur not in seen:
+        seen.add(cur)
+        iss = issues.get(cur)
+        if not iss:
+            break
+        if EP_RE.match(iss["title"].strip()) and "duplicate" not in iss["labels"]:
+            return cur
+        cur = iss.get("parent")
+    return None
+
+
 def handle_branch_create(client, project_id, fields, issues, items, ref, sender):
     if not ref:
         return
@@ -401,6 +415,19 @@ def handle_branch_create(client, project_id, fields, issues, items, ref, sender)
     issue = issues.get(issue_num)
     if not issue or issue["state"] != "OPEN" or "duplicate" in issue["labels"]:
         return
+    ep_num = find_ancestor_ep(issue_num, issues)
+    if ep_num is not None:
+        ep_iss = issues[ep_num]
+        ep_it = items.get(ep_num)
+        ep_active = (ep_it and ep_it.get("status") == STATUS_BACKLOG) or (
+            "sprint-active" in ep_iss["labels"]
+        )
+        if not ep_active:
+            print(
+                f"Branch '{ref}' references #{issue_num} under inactive EP #{ep_num}; "
+                "skipping direct move to save API mutations."
+            )
+            return
     item = items.get(issue_num)
     if not item or item["is_archived"]:
         return
@@ -413,7 +440,7 @@ def handle_branch_create(client, project_id, fields, issues, items, ref, sender)
 
 
 def handle_pr_closed(client, issues, pr_number, merged, base_ref, head_ref, pr_body):
-    if not merged or not base_ref or base_ref == "main":
+    if not merged or not base_ref:
         return
     nums = set()
     for m in CLOSES_RE.finditer(pr_body or ""):
