@@ -9,32 +9,41 @@ Panduan singkat ini merangkum cara pakai **Project `#6` (`helpdeks_layanan_akade
 
 > Tidak ada kartu atau issue yang dihapus saat di-hide; sistem hanya mengubah field **`Tampil`** (`Show` / `Hide`).
 
-## 2. Alur Drag & Drop + Otomasi
+## 2. Aturan Kolom `Sprint Board` (Filter `tampil:Show`)
+| Kolom | Isi yang Tampil |
+|---|---|
+| **`Epic`** | Hanya `EP` yang belum diaktifkan. |
+| **`Backlog`** | Hanya `PB` dari `EP` aktif yang belum mulai dikerjakan. |
+| **`Ready`** | Sub-issue (`UI`/`DB`/`IMP`/`QA`/`INT`) yang belum selesai dari `PB` yang sedang dikerjakan. |
+| **`In progress`** | Sub-issue yang sedang dikerjakan atau sudah selesai (`Closed`), selama `PB`-nya masih punya sub-issue lain yang belum selesai. |
+| **`In review`** | **`PB`** yang **100% sub-issues-nya sudah selesai** (`PB` maksimal sampai `In review`, **tidak masuk `Done`**). |
+| **`Done`** | **Hanya `EP`** yang seluruh `PB` anaknya sudah di-ACC (`acc:naila` + `acc:dosen`). |
+
+## 3. Alur Drag & Drop + Otomasi
 
 1. **Mengaktifkan Epic (`EP`)**
    - Drag `EP` ke kolom **`Backlog`** *(atau beri label `sprint-active`)* → dalam ≤15 menit *(atau instan via label)*, semua `PB` di dalamnya otomatis tampil di **`Backlog`** (`Show`) dan `EP` di-hide dari Sprint Board.
 2. **Mulai Mengerjakan `PB` (tanpa tanggal kaku)**
-   - Siapa pun anggota tim tinggal **drag `PB`** ke kolom **`Ready`** → semua sub-issue (`UI`, `DB`, `IMP`, `QA`, `INT`) otomatis tampil di **`Ready`** (`Show`).
-3. **Mengerjakan Sub-issue**
+   - Siapa pun anggota tim tinggal **drag `PB`** ke kolom **`Ready`** → kartu `PB` otomatis di-hide dan semua sub-issue (`UI`, `DB`, `IMP`, `QA`, `INT`) tampil di **`Ready`** (`Show`).
+3. **Mengerjakan & Menyelesaikan Sub-issue**
    - Buat branch dari branch integrasi `PB` dengan menyertakan **nomor issue**:
      - Branch `PB`: `feat/pb-04-form-pengajuan` *(dari `main`)*
      - Branch sub-issue: `ui/<nomor>-<slug>`, `db/<nomor>-<slug>`, `imp/<nomor>-<slug>`, `qa/<nomor>-<slug>`, `int/<nomor>-<slug>`
-   - Saat branch di-push, kartu sub-issue otomatis pindah ke **`In progress`** dan `PB`-nya ikut **`In progress`**.
-   - *(Atau geser kartu secara manual ke `In progress` / `Done`.)*
-4. **Menyelesaikan Sub-issue**
    - Buka PR dari branch sub-issue ke branch `feat/pb-...` dengan menyertakan `Closes #<nomor>` di deskripsi PR.
-   - Setelah di-merge, GitHub Actions otomatis menutup issue sub-issue tersebut dan mengubah statusnya ke **`Done`**.
-5. **Semua Sub-issue dalam 1 `PB` Selesai**
-   - `PB` otomatis pindah ke **`In review`** (`Show`), seluruh sub-issues-nya di-hide (`Hide`), dan jika branch `feat/pb-...` tersedia ahead of `main`, Draft PR ke `main` dibuat otomatis.
-6. **ACC Naila & Dosen**
+   - Setelah PR di-merge, GitHub Actions otomatis menutup issue sub-issue tersebut.
+   - Selama **masih ada sub-issue lain di `PB` yang belum selesai**, **semua sub-issue** (baik yang sudah selesai di `In progress` maupun yang belum di `Ready`) **tetap ditampilkan** di Sprint Board.
+4. **Semua Sub-issue dalam 1 `PB` Selesai (100%)**
+   - Seluruh sub-issues di bawah `PB` otomatis di-hide (`Hide`).
+   - **`PB` otomatis muncul di `In review` (`Show`)**, dan jika branch `feat/pb-...` tersedia ahead of `main`, Draft PR ke `main` dibuat otomatis.
+5. **ACC Naila & Dosen**
    - Beri label **`acc:naila`** *(khusus `Naily1st`/admin)* dan **`acc:dosen`** pada issue `PB` setelah review & merge PR ke `main`.
-   - `PB` otomatis **`Closed` & `Done`**.
+   - `PB` tetap di **`In review`** sampai seluruh `PB` dalam 1 `EP` sudah di-ACC.
    - Saat **seluruh `PB` dalam 1 `EP`** sudah berlabel `acc:naila` + `acc:dosen`, **`EP` otomatis `Closed` & `Done` (`Show`)** dan seluruh `PB` anaknya di-hide (`Hide`).
 
-## 3. Sync Manual Kapan Saja
+## 4. Sync Manual Kapan Saja
 Jika setelah drag-and-drop Anda ingin langsung melihat hasil otomasi tanpa menunggu jadwal 15 menit:
 **Tab `Actions` → `Project Board Automation` → `Run workflow`**.
 
-## 4. Setup Sekali (Secret `PROJECT_TOKEN`)
+## 5. Setup Sekali (Secret `PROJECT_TOKEN`)
 Agar GitHub Actions bisa memperbarui Project `#6` milik user `Naily1st`, tambahkan 1 Classic Personal Access Token (scope **`repo`** dan **`project`**) di:
 **`Settings` → `Secrets and variables` → `Actions` → `New repository secret`** dengan nama **`PROJECT_TOKEN`**.

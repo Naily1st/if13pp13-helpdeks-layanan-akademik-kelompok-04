@@ -557,9 +557,9 @@ def reconcile(client, project_id, fields, issues, items):
             set_both(ep_num, status=STATUS_DONE, tampil=TAMPIL_SHOW)
             for pb_num in pbs:
                 close_issue(client, issues[pb_num], reason="completed")
-                set_both(pb_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                set_both(pb_num, status=STATUS_IN_REVIEW, tampil=TAMPIL_HIDE)
                 for s_num in pb_to_subs[pb_num]:
-                    set_both(s_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                    set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_HIDE)
 
         elif ep_active:
             ensure_label(client, ep, "sprint-active")
@@ -575,24 +575,36 @@ def reconcile(client, project_id, fields, issues, items):
                 all_subs_closed = len(subs) > 0 and all(
                     issues[s]["state"] == "CLOSED" for s in subs
                 )
-                any_sub_active = any(
-                    issues[s]["state"] == "OPEN"
-                    and active_item(s)
-                    and active_item(s).get("status")
-                    in (STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                any_sub_started = any(
+                    issues[s]["state"] == "CLOSED"
+                    or (
+                        active_item(s)
+                        and active_item(s).get("status")
+                        in (STATUS_READY, STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                    )
+                    for s in subs
+                )
+                any_sub_closed_or_active = any(
+                    issues[s]["state"] == "CLOSED"
+                    or (
+                        active_item(s)
+                        and active_item(s).get("status")
+                        in (STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                    )
                     for s in subs
                 )
 
                 if has_acc:
+                    # PB never enters Done; stays in In review until entire EP is ACC'd
                     close_issue(client, pb, reason="completed")
-                    set_both(pb_num, status=STATUS_DONE, tampil=TAMPIL_SHOW)
+                    set_both(pb_num, status=STATUS_IN_REVIEW, tampil=TAMPIL_SHOW)
                     for s_num in subs:
-                        set_both(s_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                        set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_HIDE)
 
                 elif all_subs_closed:
                     set_both(pb_num, status=STATUS_IN_REVIEW, tampil=TAMPIL_SHOW)
                     for s_num in subs:
-                        set_both(s_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                        set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_HIDE)
                     if not client.dry_run:
                         try:
                             maybe_open_pb_draft_pr(client, pb, subs, issues)
@@ -601,54 +613,47 @@ def reconcile(client, project_id, fields, issues, items):
 
                 else:
                     cur_pb_st = pb_it.get("status") if pb_it else None
-                    if cur_pb_st in (STATUS_EPIC, None):
-                        target_pb_st = STATUS_BACKLOG
-                    elif any_sub_active and cur_pb_st in (STATUS_BACKLOG, STATUS_READY):
-                        target_pb_st = STATUS_IN_PROGRESS
-                    else:
-                        target_pb_st = cur_pb_st
-                    set_both(pb_num, status=target_pb_st, tampil=TAMPIL_SHOW)
+                    pb_started = (
+                        cur_pb_st
+                        in (STATUS_READY, STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                    ) or any_sub_started
 
-                    if target_pb_st in (STATUS_READY, STATUS_IN_PROGRESS, STATUS_IN_REVIEW):
+                    if pb_started:
+                        target_pb_st = (
+                            STATUS_IN_PROGRESS if any_sub_closed_or_active else STATUS_READY
+                        )
+                        set_both(pb_num, status=target_pb_st, tampil=TAMPIL_HIDE)
+                        # Show ALL sub-issues until 100% of this PB's sub-issues are closed
                         for s_num in subs:
                             s_iss = issues[s_num]
                             s_it = active_item(s_num)
                             if s_iss["state"] == "CLOSED":
-                                set_both(s_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                                set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_SHOW)
                             else:
                                 cur_s_st = s_it.get("status") if s_it else None
                                 target_s_st = (
-                                    STATUS_READY
-                                    if cur_s_st in (STATUS_EPIC, STATUS_BACKLOG, None)
-                                    else cur_s_st
+                                    STATUS_IN_PROGRESS
+                                    if cur_s_st in (STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                                    else STATUS_READY
                                 )
                                 set_both(s_num, status=target_s_st, tampil=TAMPIL_SHOW)
                     else:
-                        # PB is in Backlog: hide unstarted sub-issues, keep manually dragged ones visible
+                        set_both(pb_num, status=STATUS_BACKLOG, tampil=TAMPIL_SHOW)
                         for s_num in subs:
-                            s_iss = issues[s_num]
-                            s_it = active_item(s_num)
-                            if s_iss["state"] == "CLOSED":
-                                set_both(s_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
-                            else:
-                                cur_s_st = s_it.get("status") if s_it else None
-                                if cur_s_st in (STATUS_READY, STATUS_IN_PROGRESS, STATUS_IN_REVIEW):
-                                    set_both(s_num, tampil=TAMPIL_SHOW)
-                                else:
-                                    set_both(s_num, status=STATUS_BACKLOG, tampil=TAMPIL_HIDE)
+                            set_both(s_num, status=STATUS_BACKLOG, tampil=TAMPIL_HIDE)
 
         else:
             set_both(ep_num, status=STATUS_EPIC, tampil=TAMPIL_SHOW)
             for pb_num in pbs:
                 pb_iss = issues[pb_num]
                 if pb_iss["state"] == "CLOSED":
-                    set_both(pb_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                    set_both(pb_num, status=STATUS_IN_REVIEW, tampil=TAMPIL_HIDE)
                 else:
                     set_both(pb_num, status=STATUS_BACKLOG, tampil=TAMPIL_HIDE)
                 for s_num in pb_to_subs[pb_num]:
                     s_iss = issues[s_num]
                     if s_iss["state"] == "CLOSED":
-                        set_both(s_num, status=STATUS_DONE, tampil=TAMPIL_HIDE)
+                        set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_HIDE)
                     else:
                         set_both(s_num, status=STATUS_BACKLOG, tampil=TAMPIL_HIDE)
 
