@@ -32,7 +32,12 @@ Panduan singkat ini merangkum cara pakai **Project `#6` (`helpdeks_layanan_akade
      - Branch sub-issue: `ui/<nomor>-<slug>`, `db/<nomor>-<slug>`, `imp/<nomor>-<slug>`, `qa/<nomor>-<slug>`, `int/<nomor>-<slug>`
    - Buka PR dari branch sub-issue ke branch `feat/pb-...` dengan menyertakan `Closes #<nomor>` di deskripsi PR.
    - Setelah PR di-merge, GitHub Actions otomatis menutup issue sub-issue tersebut.
-   - Selama **masih ada sub-issue lain di `PB` yang belum selesai**, **semua sub-issue** (baik yang sudah selesai di `In progress` maupun yang belum di `Ready`) **tetap ditampilkan** di Sprint Board.
+   - Selama **masih ada sub-issue lain di `PB` yang belum selesai**, sub-issue yang sudah selesai tetap tampil di `In progress`.
+   - **Urutan Wajib mulai `EP-03` dan seterusnya (`UI`/`DB` → `IMP`/`INT` → `QA`):**
+     1. Tahap 1: **`UI` / `DB`** tampil di **`Ready`** lebih dulu (`IMP`, `INT`, `QA` masih terkunci/`Hide`).
+     2. Tahap 2: Setelah **semua `UI` / `DB` selesai**, **`IMP` & `INT`** otomatis terbuka ke **`Ready`**.
+     3. Tahap 3: Setelah **semua `IMP` & `INT` selesai**, **`QA`** otomatis terbuka ke **`Ready`**.
+     *(Aturan urutan ini tidak mengganggu `EP-01` dan `EP-02` yang sudah berjalan.)*
 4. **Semua Sub-issue dalam 1 `PB` Selesai (100%)**
    - Seluruh sub-issues di bawah `PB` otomatis di-hide (`Hide`).
    - **`PB` otomatis muncul di `In review` (`Show`)**, dan jika branch `feat/pb-...` tersedia ahead of `main`, Draft PR ke `main` dibuat otomatis.
