@@ -43,6 +43,28 @@ CLOSES_RE = re.compile(
 )
 
 
+def ep_index(title: str):
+    m = EP_RE.match(title.strip())
+    return int(m.group(1)) if m else None
+
+
+def sub_stage(title: str) -> int:
+    """Return execution stage for sequential gating (EP-03+):
+    1: UI / DB
+    2: IMP / INT
+    3: QA
+    """
+    m = PREFIX_RE.match(title.strip())
+    if not m:
+        return 2
+    p = m.group(1).upper()
+    if p in ("UI", "DB"):
+        return 1
+    if p == "QA":
+        return 3
+    return 2
+
+
 class GitHubClient:
     def __init__(self, token: str, dry_run: bool = False):
         self.token = token
@@ -428,6 +450,24 @@ def handle_branch_create(client, project_id, fields, issues, items, ref, sender)
                 "skipping direct move to save API mutations."
             )
             return
+        ep_idx = ep_index(ep_iss["title"])
+        pb_num = issue.get("parent")
+        if ep_idx is not None and ep_idx >= 3 and pb_num and pb_num in issues:
+            my_stage = sub_stage(issue["title"])
+            blocking = [
+                c
+                for c in issues[pb_num]["children"]
+                if c in issues
+                and "duplicate" not in issues[c]["labels"]
+                and issues[c]["state"] == "OPEN"
+                and sub_stage(issues[c]["title"]) < my_stage
+            ]
+            if blocking:
+                print(
+                    f"Branch '{ref}' references #{issue_num} (stage {my_stage}), "
+                    f"blocked by open earlier-stage sub-issues {blocking}; skipping move."
+                )
+                return
     item = items.get(issue_num)
     if not item or item["is_archived"]:
         return
@@ -655,20 +695,47 @@ def reconcile(client, project_id, fields, issues, items):
                             STATUS_IN_PROGRESS if any_sub_closed_or_active else STATUS_READY
                         )
                         set_both(pb_num, status=target_pb_st, tampil=TAMPIL_HIDE)
-                        # Show ALL sub-issues until 100% of this PB's sub-issues are closed
-                        for s_num in subs:
-                            s_iss = issues[s_num]
-                            s_it = active_item(s_num)
-                            if s_iss["state"] == "CLOSED":
-                                set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_SHOW)
-                            else:
-                                cur_s_st = s_it.get("status") if s_it else None
-                                target_s_st = (
-                                    STATUS_IN_PROGRESS
-                                    if cur_s_st in (STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
-                                    else STATUS_READY
-                                )
-                                set_both(s_num, status=target_s_st, tampil=TAMPIL_SHOW)
+                        ep_idx = ep_index(ep["title"])
+                        use_stage_gate = ep_idx is not None and ep_idx >= 3
+
+                        if use_stage_gate:
+                            open_stages = [
+                                sub_stage(issues[s]["title"])
+                                for s in subs
+                                if issues[s]["state"] == "OPEN"
+                            ]
+                            active_stage = min(open_stages) if open_stages else 99
+                            for s_num in subs:
+                                s_iss = issues[s_num]
+                                s_it = active_item(s_num)
+                                if s_iss["state"] == "CLOSED":
+                                    set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_SHOW)
+                                elif sub_stage(s_iss["title"]) <= active_stage:
+                                    cur_s_st = s_it.get("status") if s_it else None
+                                    target_s_st = (
+                                        STATUS_IN_PROGRESS
+                                        if cur_s_st in (STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                                        else STATUS_READY
+                                    )
+                                    set_both(s_num, status=target_s_st, tampil=TAMPIL_SHOW)
+                                else:
+                                    # Locked until previous stage (UI/DB -> IMP/INT -> QA) is 100% closed
+                                    set_both(s_num, status=STATUS_BACKLOG, tampil=TAMPIL_HIDE)
+                        else:
+                            # EP-01/EP-02: show ALL sub-issues until 100% of this PB's sub-issues are closed
+                            for s_num in subs:
+                                s_iss = issues[s_num]
+                                s_it = active_item(s_num)
+                                if s_iss["state"] == "CLOSED":
+                                    set_both(s_num, status=STATUS_IN_PROGRESS, tampil=TAMPIL_SHOW)
+                                else:
+                                    cur_s_st = s_it.get("status") if s_it else None
+                                    target_s_st = (
+                                        STATUS_IN_PROGRESS
+                                        if cur_s_st in (STATUS_IN_PROGRESS, STATUS_IN_REVIEW)
+                                        else STATUS_READY
+                                    )
+                                    set_both(s_num, status=target_s_st, tampil=TAMPIL_SHOW)
                     else:
                         set_both(pb_num, status=STATUS_BACKLOG, tampil=TAMPIL_SHOW)
                         for s_num in subs:
